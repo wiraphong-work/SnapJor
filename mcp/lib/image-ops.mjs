@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
 
 async function runPowerShellScript(scriptText, args = []) {
-  const tmpFile = path.join(os.tmpdir(), `snapflow_mcp_${Date.now()}_${Math.random().toString(36).slice(2)}.ps1`);
+  const tmpFile = path.join(os.tmpdir(), `snapjor_mcp_${Date.now()}_${Math.random().toString(36).slice(2)}.ps1`);
   // UTF-8 with BOM ensures Windows PowerShell 5.1 parses Thai string literals cleanly
   fs.writeFileSync(tmpFile, '\uFEFF' + scriptText, 'utf8');
   try {
@@ -33,7 +33,7 @@ export async function redactImageFile(inputPath, outputPath, regions = []) {
     throw new Error('At least one redaction region is required.');
   }
 
-  const payloadFile = path.join(os.tmpdir(), `snapflow_redact_${Date.now()}.json`);
+  const payloadFile = path.join(os.tmpdir(), `snapjor_redact_${Date.now()}.json`);
   fs.writeFileSync(payloadFile, JSON.stringify({ inputPath, outputPath, regions }), 'utf8');
 
   const psScript = `
@@ -134,9 +134,9 @@ Write-Output "$outW,$outH"
 /**
  * Render a clean, crisp Thai+English Floating Sticky Note / Cheat Sheet card to PNG Data URL.
  */
-export async function renderNoteCardPng({ title = 'SnapFlow Note', items = [], footer = '', theme = 'blue', width = 420 }) {
-  const payloadFile = path.join(os.tmpdir(), `snapflow_note_${Date.now()}.json`);
-  const outPng = path.join(os.tmpdir(), `snapflow_note_${Date.now()}.png`);
+export async function renderNoteCardPng({ title = 'SnapJor Note', items = [], footer = '', theme = 'blue', width = 420 }) {
+  const payloadFile = path.join(os.tmpdir(), `snapjor_note_${Date.now()}.json`);
+  const outPng = path.join(os.tmpdir(), `snapjor_note_${Date.now()}.png`);
   fs.writeFileSync(payloadFile, JSON.stringify({ title, items, footer, theme, width, outPng }), 'utf8');
 
   const psScript = `
@@ -248,7 +248,7 @@ Write-Output "$W,$H"
  * Crop a PNG image file to a pixel or normalized (0..1) rectangle.
  */
 export async function cropImageFile(inputPath, outputPath, crop) {
-  const payloadFile = path.join(os.tmpdir(), `snapflow_crop_${Date.now()}.json`);
+  const payloadFile = path.join(os.tmpdir(), `snapjor_crop_${Date.now()}.json`);
   fs.writeFileSync(payloadFile, JSON.stringify({ inputPath, outputPath, crop }), 'utf8');
 
   const psScript = `
@@ -283,7 +283,7 @@ Write-Output "$rw,$rh"
 }
 
 /**
- * Draw SnapFlow-style annotations (rect, ellipse, highlight, arrow, step, callout, text, blur/redact)
+ * Draw SnapJor-style annotations (rect, ellipse, highlight, arrow, step, callout, text, blur/redact)
  * onto a PNG image using Windows .NET System.Drawing (zero dependencies, Thai + English supported!).
  */
 export async function annotateImageFile(inputPath, outputPath, annotations = []) {
@@ -291,7 +291,7 @@ export async function annotateImageFile(inputPath, outputPath, annotations = [])
     throw new Error('At least one annotation is required.');
   }
 
-  const payloadFile = path.join(os.tmpdir(), `snapflow_ann_${Date.now()}.json`);
+  const payloadFile = path.join(os.tmpdir(), `snapjor_ann_${Date.now()}.json`);
   fs.writeFileSync(payloadFile, JSON.stringify({ inputPath, outputPath, annotations }), 'utf8');
 
   const psScript = `

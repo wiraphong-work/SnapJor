@@ -1,10 +1,10 @@
 /**
  * ==========================================================
- * SNAPFLOW - CANVAS EDITOR ENGINE
+ * SNAPJOR - CANVAS EDITOR ENGINE
  * ==========================================================
  */
 
-class SnapFlowEditor {
+class SnapJorEditor {
   constructor(canvasElement, viewportElement) {
     this.canvas = canvasElement;
     this.ctx = this.canvas.getContext('2d');
@@ -348,7 +348,7 @@ class SnapFlowEditor {
         bx = this.currentX - (bubbleW / 2);
         by = this.currentY - (bubbleH / 2);
       }
-      const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+      const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
       const tempCallout = new CalloutAnnotation(bx, by, bubbleW, bubbleH, isEn ? 'Type text...' : 'ข้อความอธิบาย', {
         color: this.color,
         strokeWidth: this.strokeWidth,
@@ -834,7 +834,7 @@ class SnapFlowEditor {
         by = this.currentY - (bubbleH / 2);
       }
 
-      const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+      const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
       const callout = new CalloutAnnotation(bx, by, bubbleW, bubbleH, isEn ? 'Type text...' : 'ข้อความอธิบาย', {
         color: this.color,
         strokeWidth: this.strokeWidth,
@@ -880,7 +880,7 @@ class SnapFlowEditor {
     }
   }
 
-  // Direct In-Place Text Editor for Callout and Text annotations (SnapFlow Style: Type directly inside the shape!)
+  // Direct In-Place Text Editor for Callout and Text annotations (SnapJor Style: Type directly inside the shape!)
   openInlineTextEditor(ann) {
     if (!ann) return;
 
@@ -920,11 +920,11 @@ class SnapFlowEditor {
 
     // Create borderless transparent textarea directly on canvas inside the shape
     const textarea = document.createElement('textarea');
-    textarea.className = isCallout ? 'snapflow-direct-canvas-input' : 'snapflow-direct-canvas-input is-plain-text';
+    textarea.className = isCallout ? 'snapjor-direct-canvas-input' : 'snapjor-direct-canvas-input is-plain-text';
     const currentText = ann.text || '';
     const isDefaultPlaceholder = (currentText === 'ข้อความอธิบาย' || currentText === 'ข้อความอธิบาย...' || currentText === 'ข้อความ...' || currentText === 'Type text...');
     textarea.value = isDefaultPlaceholder ? '' : currentText;
-    const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+    const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
     textarea.placeholder = isEn ? 'Type text...' : 'พิมพ์ข้อความ...';
     textarea.spellcheck = false;
 
@@ -1026,7 +1026,7 @@ class SnapFlowEditor {
         if (e.shiftKey || e.ctrlKey || e.metaKey) {
           // Allow multi-line
         } else {
-          // SnapFlow Style: Enter commits the text!
+          // SnapJor Style: Enter commits the text!
           e.preventDefault();
           commit();
         }

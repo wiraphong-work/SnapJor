@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none';">
-  <title>SnapFlow</title>
+  <title>SnapJor</title>
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -44,7 +44,7 @@
         </button>
         <button class="titlebar-btn-settings" id="btn-open-updater" data-i18n-title="titlebar.updatesTitle" title="ตรวจสอบอัปเดตหรือสลับเวอร์ชันจาก GitHub">
           <span data-i18n="titlebar.updates">🔄 อัปเดต</span>
-          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v1.2.12</span>
+          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.0.0</span>
         </button>
         <label class="autostart-toggle" data-i18n-title="titlebar.quickBarTitle"
           title="แสดงแถบเมนูด่วนขอบจอ (Quick Bar) เพื่อเรียกใช้โหมดแคปภาพและต่อภาพได้ทันที">
@@ -54,7 +54,7 @@
         <button class="titlebar-btn-settings" id="btn-report-issue" data-i18n-title="titlebar.reportIssueTitle" title="แจ้งบั๊กหรือเสนอฟีเจอร์ใหม่บน GitHub Issues">
           <span data-i18n="titlebar.reportIssue">🐛 แจ้ง Issue</span>
         </button>
-        <button class="titlebar-btn-settings" id="btn-open-mcp" data-i18n-title="titlebar.mcpTitle" title="เชื่อมต่อ SnapFlow กับ AI (Antigravity / Claude / Cursor) ใน 1 คลิก">
+        <button class="titlebar-btn-settings" id="btn-open-mcp" data-i18n-title="titlebar.mcpTitle" title="เชื่อมต่อ SnapJor กับ AI (Antigravity / Claude / Cursor) ใน 1 คลิก">
           <span data-i18n="titlebar.mcp">🤖 AI / MCP</span>
         </button>
         <button class="lang-toggle-btn" id="btn-lang-toggle" data-i18n-title="titlebar.langTitle" title="สลับภาษา ไทย / English">
@@ -243,7 +243,7 @@
         <span data-i18n="nav.floatImage">ลอยหน้าจอ</span>
       </button>
 
-      <!-- Copy to Clipboard Button (Main SnapFlow action) -->
+      <!-- Copy to Clipboard Button (Main SnapJor action) -->
       <button class="btn btn-success" id="btn-copy-clipboard" title="คัดลอกรูปลง Clipboard ทันที (Ctrl+C)">
         <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
@@ -410,7 +410,7 @@
 
       <div class="tool-separator"></div>
 
-      <!-- Step Counter (SnapFlow hallmark) -->
+      <!-- Step Counter (SnapJor hallmark) -->
       <button class="tool-btn active" data-tool="step" title="แสตมป์ลำดับขั้นตอน 1, 2, 3 (S)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="9" />
@@ -500,7 +500,7 @@
         <span class="tool-shortcut">X</span>
       </button>
 
-      <!-- Magnify Loupe Tool (SnapFlow Signature) -->
+      <!-- Magnify Loupe Tool (SnapJor Signature) -->
       <button class="tool-btn" data-tool="magnify" title="ซูมขยายเฉพาะจุด (M)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" />
@@ -511,7 +511,7 @@
         <span class="tool-shortcut">M</span>
       </button>
 
-      <!-- Cut Out Tool (SnapFlow Signature) -->
+      <!-- Cut Out Tool (SnapJor Signature) -->
       <button class="tool-btn" data-tool="cutout" title="ตัดรอยต่อภาพ (K)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="6" cy="6" r="3" />
@@ -998,7 +998,7 @@
             </svg>
             <span>Copy Image</span>
           </button>
-          <button class="btn btn-primary" id="btn-combine-to-editor" title="เปิดใน SnapFlow Editor เพื่อมาร์กอัปต่อ">
+          <button class="btn btn-primary" id="btn-combine-to-editor" title="เปิดใน SnapJor Editor เพื่อมาร์กอัปต่อ">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M12 20h9" />
               <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
@@ -1015,7 +1015,7 @@
     <div class="modal-dialog modal-settings-dialog">
       <div class="modal-header">
         <div class="modal-header-left">
-          <h3 class="modal-title" data-i18n="modal.settingsTitle">⚙️ ตั้งค่าคีย์ลัด SnapFlow (Shortcut Hotkeys)</h3>
+          <h3 class="modal-title" data-i18n="modal.settingsTitle">⚙️ ตั้งค่าคีย์ลัด SnapJor (Shortcut Hotkeys)</h3>
           <p class="modal-subtitle" data-i18n="modal.settingsSub">กำหนดคีย์ลัดสำหรับจับภาพ ย่อ/ขยายหน้าต่าง หรือเปิดเครื่องมือรวมภาพได้ตามใจชอบ</p>
         </div>
         <button class="btn-icon modal-close" id="btn-close-settings-modal">
@@ -1052,7 +1052,7 @@
         <!-- Toggle App Window Hotkey Field -->
         <div class="settings-row">
           <div class="settings-field-info">
-            <label class="settings-label" for="input-hotkey-toggle" data-i18n="modal.hkToggle">🪟 ซ่อน / แสดงหน้าต่าง SnapFlow</label>
+            <label class="settings-label" for="input-hotkey-toggle" data-i18n="modal.hkToggle">🪟 ซ่อน / แสดงหน้าต่าง SnapJor</label>
             <span class="settings-hint" data-i18n="modal.hkToggleHint">สลับเปิดหรือซ่อนหน้าต่างโปรแกรมอย่างรวดเร็ว</span>
           </div>
           <div class="settings-input-group">
@@ -1172,7 +1172,7 @@
     <div class="modal-dialog" style="max-width: 560px; width: 92%; max-height: 88vh; display: flex; flex-direction: column;">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h3 class="modal-title" data-i18n="modal.updTitle">🔄 อัปเดต & สลับเวอร์ชันโปรแกรม (SnapFlow Updater)</h3>
+          <h3 class="modal-title" data-i18n="modal.updTitle">🔄 อัปเดต & สลับเวอร์ชันโปรแกรม (SnapJor Updater)</h3>
           <span class="modal-subtitle" data-i18n="modal.updSub">เช็คอัปเดตอัตโนมัติเมื่อเปิดโปรแกรม พร้อมเลือกย้อนกลับเวอร์ชันเก่าได้ทุกเมื่อ</span>
         </div>
         <button class="btn-icon modal-close" id="btn-close-updater-modal">
@@ -1187,7 +1187,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 14px; gap: 8px;">
           <div>
             <div style="font-size: 12px; color: #64748B;" data-i18n="modal.updCurrent">เวอร์ชันที่ใช้งานอยู่</div>
-            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v1.2.12</div>
+            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.0.0</div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <button class="btn btn-ghost" id="btn-show-whats-new" data-i18n="modal.updWhatsNew" style="font-size: 12px; padding: 6px 10px;">✨ มีอะไรใหม่</button>
@@ -1218,7 +1218,7 @@
             🔗 GitHub Repository:
           </label>
           <div style="display: flex; gap: 8px;">
-            <input type="text" id="input-update-repo" placeholder="e.g. wiraphong-work/SnapFlow"
+            <input type="text" id="input-update-repo" placeholder="e.g. wiraphong-work/SnapJor"
               style="flex: 1; padding: 7px 11px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 12px; outline: none;">
             <button class="btn btn-primary" id="btn-save-update-repo" data-i18n="modal.updSave">บันทึก</button>
           </div>
@@ -1237,7 +1237,7 @@
     <div class="modal-dialog mcp-setup-dialog">
       <div class="modal-header">
         <div class="modal-title-wrap">
-          <h3 class="modal-title" data-i18n="modal.mcpTitle">🤖 เชื่อมต่อ AI ด้วย SnapFlow MCP (Built-in)</h3>
+          <h3 class="modal-title" data-i18n="modal.mcpTitle">🤖 เชื่อมต่อ AI ด้วย SnapJor MCP (Built-in)</h3>
           <span class="modal-subtitle" data-i18n="modal.mcpSub">ฝังมาในตัวแอปแล้ว ไม่ต้องลง Node.js หรือโหลดไฟล์เพิ่ม เชื่อมต่อได้ทันทีใน 1 คลิก!</span>
         </div>
         <button class="btn-icon modal-close" id="btn-close-mcp-modal">
@@ -1261,7 +1261,7 @@
         </div>
 
         <div>
-          <div class="mcp-section-title" data-i18n="modal.mcpFeaturesTitle">✨ 6 ความสามารถที่สั่งให้ AI ทำร่วมกับ SnapFlow ได้ทันที:</div>
+          <div class="mcp-section-title" data-i18n="modal.mcpFeaturesTitle">✨ 6 ความสามารถที่สั่งให้ AI ทำร่วมกับ SnapJor ได้ทันที:</div>
           <div class="mcp-feature-grid">
             <div class="mcp-feature-chip"><strong>👁️ ดูภาพ & แคปหน้าจอ</strong><span>AI สั่งแคปจอ/ครอป และอ่านภาพจาก History ได้ทันที</span></div>
             <div class="mcp-feature-chip"><strong>🎨 ใส่กรอบ/ลูกศรอัตโนมัติ</strong><span>AI วงจุด ใส่เลข 1-2-3 ชี้ลูกศร และ Callout ให้อัตโนมัติ</span></div>
@@ -1289,7 +1289,7 @@
       <div class="whats-new-hero">
         <button class="whats-new-close" id="btn-close-whats-new" title="Close">✕</button>
         <div class="whats-new-badge-row">
-          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapFlow v1.2.12</span>
+          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.0.0</span>
           <span class="whats-new-date" id="whats-new-date"></span>
         </div>
         <h2 class="whats-new-title" id="whats-new-title" data-i18n="whatsNew.title">อัปเดตเวอร์ชันใหม่เรียบร้อย! 🎉</h2>
@@ -1308,6 +1308,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Right-Click Context Menu for Canvas & History Images (Issue #6) -->
+  <div class="image-context-menu" id="image-context-menu" role="menu" style="display: none;"></div>
 
   <!-- Notification Toast -->
   <div class="toast-notification" id="toast">

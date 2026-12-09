@@ -1,124 +1,136 @@
 {
-    "version":  "1.2.12",
-    "releaseDate":  "2026-12-04",
-    "repo":  "wiraphong-work/SnapFlow",
-    "branch":  "main",
-    "changelog":  [
-                      "✨ รีแบรนด์เป็น SnapFlow 100% เต็มรูปแบบ: ย้ายโฟลเดอร์ข้อมูลหลักเป็น %APPDATA%\\SnapFlow พร้อมระบบ Auto-Migration ย้ายประวัติรูป ภาพปักหมุด ค่าตั้งต้น และฐานข้อมูล MCP จากเวอร์ชันเดิมให้อัตโนมัติโดยข้อมูลไม่หาย (ผู้ใช้ใหม่ได้โฟลเดอร์ SnapFlow ล้วนตั้งแต่เริ่มต้น)",
-                      "🧹 ปรับโค้ด API ภายใน (window.snapflowAPI), คลาส, ชื่อไฟล์ส่งออก (SnapFlow-Combined-*.png) และเอกสารทั้งหมดให้เป็นแบรนด์ SnapFlow ล้วน 100%",
-                      "🌐 เปิดตัวหน้าเว็บดาวน์โหลด SnapFlow (GitHub Pages) รองรับสลับ Dark/Light + TH/EN และเลือกโหลดได้ทุกเวอร์ชันอัตโนมัติ"
-                  ],
-    "versions":  [
-                     {
-                         "version":  "1.2.12",
-                         "releaseDate":  "2026-12-04",
-                         "changelog":  [
-                                           "✨ รีแบรนด์เป็น SnapFlow 100% เต็มรูปแบบ: ย้ายโฟลเดอร์ข้อมูลหลักเป็น %APPDATA%\\SnapFlow พร้อมระบบ Auto-Migration ย้ายประวัติรูป ภาพปักหมุด ค่าตั้งต้น และฐานข้อมูล MCP จากเวอร์ชันเดิมให้อัตโนมัติโดยข้อมูลไม่หาย (ผู้ใช้ใหม่ได้โฟลเดอร์ SnapFlow ล้วนตั้งแต่เริ่มต้น)",
-                                           "🧹 ปรับโค้ด API ภายใน (window.snapflowAPI), คลาส, ชื่อไฟล์ส่งออก (SnapFlow-Combined-*.png) และเอกสารทั้งหมดให้เป็นแบรนด์ SnapFlow ล้วน 100%",
-                                           "🌐 เปิดตัวหน้าเว็บดาวน์โหลด SnapFlow (GitHub Pages) รองรับสลับ Dark/Light + TH/EN และเลือกโหลดได้ทุกเวอร์ชันอัตโนมัติ"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.12.zip",
-                         "sha256":  "b211c153cbd82b9e6a17799bfc7cf2754c489ef3383eedc3ed005eb2137c5404"
-                     },
-                     {
-                         "version":  "1.2.11",
-                         "releaseDate":  "2026-12-03",
-                         "changelog":  [
-                                           "🖥️ ลากแคปข้าม 2 จอ (จอ 1 ↔ จอ 2) บน Mixed-DPI ได้แล้ว!: ผสานโครงสร้าง 1 Overlay ต่อ 1 จอ (คมชัด 1:1 ไม่ซ้อนไม่หดบนจอ 100%+150%) เข้ากับระบบซิงก์พิกัดเมาส์กลาง 60fps วาดกรอบพาดข้ามทั้ง 2 จอแบบเรียลไทม์ พร้อมป้าย 🖥️ 2 จอ และต่อภาพข้ามจอไร้รอยต่อเมื่อปล่อยเมาส์",
-                                           "🎉 เด้งหน้า Editor + Popup แจ้งอัปเดตเสร็จอัตโนมัติ: แก้ปัญหาเครื่องที่เปิดอัตโนมัติแบบซ่อน (--hidden) อัปเดตเสร็จแล้วเงียบหายลง Tray — ตอนนี้หลังอัปเดตหรือย้อนกลับเวอร์ชันเสร็จ โปรแกรมจะเด้งหน้า Editor ขึ้นมาด้านหน้าสุดทันทีพร้อม Popup แสดง vเดิม → vใหม่ และรายการอัปเดตอย่างชัดเจน"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.11.zip",
-                         "sha256":  "83170473d524af557c76b9d76f7681a47819b91242f34b3b7898594f11a78a99"
-                     },
-                     {
-                         "version":  "1.2.10",
-                         "releaseDate":  "2026-12-03",
-                         "changelog":  [
-                                           "🖥️ แก้ปัญหาแคป 2 จอ Mixed-DPI ซ้อน/หด (100% + 150%): เปลี่ยนเป็นสถาปัตยกรรม 1 Overlay Window แยกต่อ 1 จอ คมชัด 1:1 Native Resolution ทุกจอ ไม่มีภาพหด ไม่มีแถบสีเข้ม และไม่แอบขยายจอ 100%",
-                                           "⚡ เร่งความเร็วตอนกด Ctrl+Q ขึ้นหลายเท่า: ตัดการรวมภาพแคนวาสยักษ์ออก, ไม่บล็อกรอ helper ค้าง, ข้ามหน้าต่างแอปที่ค้าง (IsHungAppWindow) และลดดีเลย์ซ่อนหน้าต่างเหลือ 30ms",
-                                           "🤖 อัปเกรด Built-in MCP: แจ้งเตือนซ่อมไฟล์ MCP อัตโนมัติสำหรับเครื่องที่อัปเดตข้ามมาจาก ≤v1.2.6 และปรับ snapflow_create_github_issue ให้ยิง API แบบเงียบ (GCM_INTERACTIVE=never) ไม่เด้งเปิด Browser ใหม่เอง พร้อมลิงก์ prefilledUrl สำรอง"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.10.zip",
-                         "sha256":  "d73ae0c944851fcbe689519e5402f0c9ff4a8581677d0ca3c793f5bd09c6b8e0"
-                     },
-                     {
-                         "version":  "1.2.9",
-                         "releaseDate":  "2026-12-03",
-                         "changelog":  [
-                                           "🎯 Smart Auto-Detect \u0026 1-Click Capture: กด Ctrl+Q แล้วชี้เมาส์จะตรวจจับกรอบหน้าต่าง/พาเนลย่อยอัตโนมัติ (ตัดเงาขอบ DWM) คลิก 1 ทีแคปทันที, กด Shift สลับเลือกทั้งหน้าต่าง หรือคลิกค้างลากครอบอิสระได้เหมือนเดิม",
-                                           "🖥️ อัปเกรดรองรับ 2 จอ / Notebook Mixed-DPI เต็มรูปแบบ: ลากแคปข้ามจอ 1 ↔ จอ 2 ไม่ถูกตัดขนาด, แถบเมนูด่วน (Quick Bar) ลากข้ามไปจอ 2/3 และเลื่อนชิดสุดขอบบน-ล่าง-ซ้าย-ขวาได้จริง พร้อม Auto-Scroll Live HUD บนจอที่กำลังแคป",
-                                           "🤖 Built-in AI / MCP (14 Tools ไม่ต้องลง Node.js เพิ่ม): กดปุ่ม 🤖 AI / MCP เพื่อเชื่อมต่อ Antigravity / Claude Desktop / Cursor ใน 1 คลิก — ให้ AI ดูภาพล่าสุด, สั่งแคป/ครอป, วาดกรอบ/ลูกศร/เลข 1-2-3/Callout อัตโนมัติ, สร้างคู่มือ SOP (HTML/PDF \u0026 Markdown), เซ็นเซอร์ข้อมูลลับ, เด้งโพสต์อิตลอยหน้าจอ และค้นหารูปด้วย OCR + SQLite"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.9.zip",
-                         "sha256":  "a7195260ea564e9082c55539b159a26320218497be4e242d2d4f21da27fbd7c9"
-                     },
-                     {
-                         "version":  "1.2.8",
-                         "releaseDate":  "2026-12-03",
-                         "changelog":  [
-                                           "เพิ่ม 📌 ปักหมุดภาพใน History \u0026 Library (Pin to First — Issue #5): กดปุ่ม 📌 บนภาพในแถบ History ด้านล่างหรือคลังภาพ เพื่อปักหมุดให้อยู่อันแรกเสมอ แม้แคปภาพใหม่เพิ่มหรือปิดเปิดแอปใหม่ก็ไม่เลื่อนหาย พร้อมแท็บกรอง 📌 ปักหมุด ในคลังภาพ",
-                                           "แยกปุ่ม 🪟 ลอยหน้าจอ (Float on Top — Ctrl+P) ด้านบนไว้อย่างชัดเจนสำหรับลอยภาพอ้างอิงทับโปรแกรมอื่น"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.8.zip",
-                         "sha256":  "a4b2427d84ba67412a9010f00666126ce469e68686688852dda54875f42dc5c2"
-                     },
-                     {
-                         "version":  "1.2.7",
-                         "releaseDate":  "2026-12-03",
-                         "changelog":  [
-                                           "ฟีเจอร์ใหม่ 📌 Pin Image (Issue #5): ปักหมุดภาพลอยทับหน้าจอตลอดเวลา ลากย้ายข้ามจอได้ ซูมด้วย Scroll ปรับความโปร่งใส และเปิดหลายรูปพร้อมกันได้ (กดปุ่ม 📌 หรือ Ctrl+P)",
-                                           "รองรับลากแคปหน้าจอข้ามจากจอ 1 ไปจอ 2 ได้ต่อเนื่องเป็นภาพเดียว (Virtual Multi-Monitor Capture)",
-                                           "แถบเมนูด่วน (Quick Bar) เลื่อนได้สุดขอบซ้าย-ขวา-ล่าง และลากย้ายข้ามไปจอ 2 / จอ 3 ได้อิสระ",
-                                           "คลิกพื้นที่ว่างหลังวางลูกศร / Callout / กล่อง / วงกลม / Blur จะเคลียร์กรอบเลือกทันทีเหมือน Text และชี้เมาส์เพื่อคลิกขยับใหม่ได้ทุกเมื่อ"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.7.zip",
-                         "sha256":  "70a832ae24628b89ad1aa5f2f7f9da20b1634e4c5c6a1cb31593cad65b6f22f6"
-                     },
-                     {
-                         "version":  "1.2.6",
-                         "releaseDate":  "2026-12-02",
-                         "changelog":  [
-                                           "Security Hardening: SHA-256 Updater + URL Allowlist, Electron Sandbox, Window Picker XSS Fix + CSP, Save-Dialog-only write-file lock"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.6.zip",
-                         "sha256":  "1c26ea9c5f40ca54a0c9b079f43c9bb380a1ebf4b894665610e12cb997cabbcb"
-                     },
-                     {
-                         "version":  "1.2.5",
-                         "releaseDate":  "2026-12-02",
-                         "changelog":  [
-                                           "เพิ่ม Popup แสดงรายการอัปเดตใหม่ (What\u0027s New ✨), เส้นประนำสายตาตอนลาก Blur, แก้ Undo Pen/Highlighter หลัง Crop/Cut Out และปรับแคปข้ามจอ Mixed-DPI ให้คมกริบ 1:1"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.5.zip",
-                         "sha256":  "69e0ee0bee589dba2aeae278cd1e6c5455ddfbed2530f908696b12b0cfa9c0f3"
-                     },
-                     {
-                         "version":  "1.2.4",
-                         "releaseDate":  "2026-12-02",
-                         "changelog":  [
-                                           "รองรับแคป 2 จอตามเมาส์ (#1), Undo Cut Out \u0026 Crop (#2), เปลี่ยน Quick Bar เป็นไอคอนสีฟ้า (#3), เพิ่ม Blur Solid Mask (#4) และปุ่มแจ้ง Issue"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.4.zip",
-                         "sha256":  "32ee7067eb3d0fba2882f9a20f63403554385dd760aa326de0c44785519e2430"
-                     },
-                     {
-                         "version":  "1.2.3",
-                         "releaseDate":  "2026-12-01",
-                         "changelog":  [
-                                           "รองรับ 2 ภาษา (TH/EN), ชี้แล้วลากขยับสัญลักษณ์ได้ทันที, Callout ลูกศรคม + Text ไร้กรอบ, คลังภาพ Grid + กรองวันที่, Ctrl+Z/Y ทุกภาษา"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.3.zip",
-                         "sha256":  "d5a28325ce23fe11cf835a05ad1857136ced818ce1ab8b5b39c794bce2dd4c05"
-                     },
-                     {
-                         "version":  "1.2.1",
-                         "releaseDate":  "2026-12-01",
-                         "changelog":  [
-                                           "SnapFlow v1.2.1 — รีแบรนด์เป็น SnapFlow พร้อมลากปล่อยเซฟทันที, Auto-Scroll, Panoramic และ GitHub Auto-Update"
-                                       ],
-                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.1.zip",
-                         "sha256":  "3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8"
-                     }
-                 ],
-    "sha256":  "b211c153cbd82b9e6a17799bfc7cf2754c489ef3383eedc3ed005eb2137c5404"
+  "version": "2.0.0",
+  "releaseDate": "2026-12-09",
+  "repo": "wiraphong-work/SnapJor",
+  "branch": "main",
+  "changelog": [
+    "🚀 เปิดตัวแบรนด์ใหม่ SnapJor v2.0.0 อย่างเป็นทางการ (พร้อมเว็บไซต์ใหม่ https://snapjor.work และ GitHub Repo wiraphong-work/SnapJor)",
+    "📋 คลิกขวาคัดลอกรูปภาพได้ทันที (Issue #6): คลิกขวาบนรูปใน Editor หรือการ์ดรูปในแถบ History / คลังภาพ เพื่อคัดลอกลง Clipboard, บันทึก, ปักหมุด, ลอยหน้าจอ หรือลบได้ใน 1 คลิก (รองรับ TH/EN)",
+    "🛡️ Auto-Migration ไร้ข้อมูลสูญหาย (%APPDATA%\\SnapJor): ย้ายประวัติภาพ, ภาพที่ปักหมุด, ค่าตั้งต้น และฐานข้อมูล MCP จาก SnapFlow มาที่ SnapJor อัตโนมัติครบ 100% พร้อมอัปเกรด Built-in MCP เป็น snapjor (14 Tools)"
+  ],
+  "versions": [
+    {
+      "version": "2.0.0",
+      "releaseDate": "2026-12-09",
+      "changelog": [
+        "🚀 เปิดตัวแบรนด์ใหม่ SnapJor v2.0.0 อย่างเป็นทางการ (พร้อมเว็บไซต์ใหม่ https://snapjor.work และ GitHub Repo wiraphong-work/SnapJor)",
+        "📋 คลิกขวาคัดลอกรูปภาพได้ทันที (Issue #6): คลิกขวาบนรูปใน Editor หรือการ์ดรูปในแถบ History / คลังภาพ เพื่อคัดลอกลง Clipboard, บันทึก, ปักหมุด, ลอยหน้าจอ หรือลบได้ใน 1 คลิก (รองรับ TH/EN)",
+        "🛡️ Auto-Migration ไร้ข้อมูลสูญหาย (%APPDATA%\\SnapJor): ย้ายประวัติภาพ, ภาพที่ปักหมุด, ค่าตั้งต้น และฐานข้อมูล MCP จาก SnapFlow มาที่ SnapJor อัตโนมัติครบ 100% พร้อมอัปเกรด Built-in MCP เป็น snapjor (14 Tools)"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v2.0.0.zip",
+      "sha256": "2fc48947d576860e3f6b89b79fdbd5ac4ca6b7c399b4b70c69a29f2d66c7833a"
+    },
+    {
+      "version": "1.2.12",
+      "releaseDate": "2026-12-04",
+      "changelog": [
+        "✨ รีแบรนด์เป็น SnapFlow 100% เต็มรูปแบบ: ย้ายโฟลเดอร์ข้อมูลหลักเป็น %APPDATA%\\SnapFlow พร้อมระบบ Auto-Migration ย้ายประวัติรูป ภาพปักหมุด ค่าตั้งต้น และฐานข้อมูล MCP จากเวอร์ชันเดิมให้อัตโนมัติโดยข้อมูลไม่หาย (ผู้ใช้ใหม่ได้โฟลเดอร์ SnapFlow ล้วนตั้งแต่เริ่มต้น)",
+        "🧹 ปรับโค้ด API ภายใน (window.snapflowAPI), คลาส, ชื่อไฟล์ส่งออก (SnapFlow-Combined-*.png) และเอกสารทั้งหมดให้เป็นแบรนด์ SnapFlow ล้วน 100%",
+        "🌐 เปิดตัวหน้าเว็บดาวน์โหลด SnapFlow (GitHub Pages) รองรับสลับ Dark/Light + TH/EN และเลือกโหลดได้ทุกเวอร์ชันอัตโนมัติ"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.12.zip",
+      "sha256": "b211c153cbd82b9e6a17799bfc7cf2754c489ef3383eedc3ed005eb2137c5404"
+    },
+    {
+      "version": "1.2.11",
+      "releaseDate": "2026-12-03",
+      "changelog": [
+        "🖥️ ลากแคปข้าม 2 จอ (จอ 1 ↔ จอ 2) บน Mixed-DPI ได้แล้ว!: ผสานโครงสร้าง 1 Overlay ต่อ 1 จอ (คมชัด 1:1 ไม่ซ้อนไม่หดบนจอ 100%+150%) เข้ากับระบบซิงก์พิกัดเมาส์กลาง 60fps วาดกรอบพาดข้ามทั้ง 2 จอแบบเรียลไทม์ พร้อมป้าย 🖥️ 2 จอ และต่อภาพข้ามจอไร้รอยต่อเมื่อปล่อยเมาส์",
+        "🎉 เด้งหน้า Editor + Popup แจ้งอัปเดตเสร็จอัตโนมัติ: แก้ปัญหาเครื่องที่เปิดอัตโนมัติแบบซ่อน (--hidden) อัปเดตเสร็จแล้วเงียบหายลง Tray — ตอนนี้หลังอัปเดตหรือย้อนกลับเวอร์ชันเสร็จ โปรแกรมจะเด้งหน้า Editor ขึ้นมาด้านหน้าสุดทันทีพร้อม Popup แสดง vเดิม → vใหม่ และรายการอัปเดตอย่างชัดเจน"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.11.zip",
+      "sha256": "83170473d524af557c76b9d76f7681a47819b91242f34b3b7898594f11a78a99"
+    },
+    {
+      "version": "1.2.10",
+      "releaseDate": "2026-12-03",
+      "changelog": [
+        "🖥️ แก้ปัญหาแคป 2 จอ Mixed-DPI ซ้อน/หด (100% + 150%): เปลี่ยนเป็นสถาปัตยกรรม 1 Overlay Window แยกต่อ 1 จอ คมชัด 1:1 Native Resolution ทุกจอ ไม่มีภาพหด ไม่มีแถบสีเข้ม และไม่แอบขยายจอ 100%",
+        "⚡ เร่งความเร็วตอนกด Ctrl+Q ขึ้นหลายเท่า: ตัดการรวมภาพแคนวาสยักษ์ออก, ไม่บล็อกรอ helper ค้าง, ข้ามหน้าต่างแอปที่ค้าง (IsHungAppWindow) และลดดีเลย์ซ่อนหน้าต่างเหลือ 30ms",
+        "🤖 อัปเกรด Built-in MCP: แจ้งเตือนซ่อมไฟล์ MCP อัตโนมัติสำหรับเครื่องที่อัปเดตข้ามมาจาก ≤v1.2.6 และปรับ snapflow_create_github_issue ให้ยิง API แบบเงียบ (GCM_INTERACTIVE=never) ไม่เด้งเปิด Browser ใหม่เอง พร้อมลิงก์ prefilledUrl สำรอง"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.10.zip",
+      "sha256": "d73ae0c944851fcbe689519e5402f0c9ff4a8581677d0ca3c793f5bd09c6b8e0"
+    },
+    {
+      "version": "1.2.9",
+      "releaseDate": "2026-12-03",
+      "changelog": [
+        "🎯 Smart Auto-Detect & 1-Click Capture: กด Ctrl+Q แล้วชี้เมาส์จะตรวจจับกรอบหน้าต่าง/พาเนลย่อยอัตโนมัติ (ตัดเงาขอบ DWM) คลิก 1 ทีแคปทันที, กด Shift สลับเลือกทั้งหน้าต่าง หรือคลิกค้างลากครอบอิสระได้เหมือนเดิม",
+        "🖥️ อัปเกรดรองรับ 2 จอ / Notebook Mixed-DPI เต็มรูปแบบ: ลากแคปข้ามจอ 1 ↔ จอ 2 ไม่ถูกตัดขนาด, แถบเมนูด่วน (Quick Bar) ลากข้ามไปจอ 2/3 และเลื่อนชิดสุดขอบบน-ล่าง-ซ้าย-ขวาได้จริง พร้อม Auto-Scroll Live HUD บนจอที่กำลังแคป",
+        "🤖 Built-in AI / MCP (14 Tools ไม่ต้องลง Node.js เพิ่ม): กดปุ่ม 🤖 AI / MCP เพื่อเชื่อมต่อ Antigravity / Claude Desktop / Cursor ใน 1 คลิก — ให้ AI ดูภาพล่าสุด, สั่งแคป/ครอป, วาดกรอบ/ลูกศร/เลข 1-2-3/Callout อัตโนมัติ, สร้างคู่มือ SOP (HTML/PDF & Markdown), เซ็นเซอร์ข้อมูลลับ, เด้งโพสต์อิตลอยหน้าจอ และค้นหารูปด้วย OCR + SQLite"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.9.zip",
+      "sha256": "a7195260ea564e9082c55539b159a26320218497be4e242d2d4f21da27fbd7c9"
+    },
+    {
+      "version": "1.2.8",
+      "releaseDate": "2026-12-03",
+      "changelog": [
+        "เพิ่ม 📌 ปักหมุดภาพใน History & Library (Pin to First — Issue #5): กดปุ่ม 📌 บนภาพในแถบ History ด้านล่างหรือคลังภาพ เพื่อปักหมุดให้อยู่อันแรกเสมอ แม้แคปภาพใหม่เพิ่มหรือปิดเปิดแอปใหม่ก็ไม่เลื่อนหาย พร้อมแท็บกรอง 📌 ปักหมุด ในคลังภาพ",
+        "แยกปุ่ม 🪟 ลอยหน้าจอ (Float on Top — Ctrl+P) ด้านบนไว้อย่างชัดเจนสำหรับลอยภาพอ้างอิงทับโปรแกรมอื่น"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.8.zip",
+      "sha256": "a4b2427d84ba67412a9010f00666126ce469e68686688852dda54875f42dc5c2"
+    },
+    {
+      "version": "1.2.7",
+      "releaseDate": "2026-12-03",
+      "changelog": [
+        "ฟีเจอร์ใหม่ 📌 Pin Image (Issue #5): ปักหมุดภาพลอยทับหน้าจอตลอดเวลา ลากย้ายข้ามจอได้ ซูมด้วย Scroll ปรับความโปร่งใส และเปิดหลายรูปพร้อมกันได้ (กดปุ่ม 📌 หรือ Ctrl+P)",
+        "รองรับลากแคปหน้าจอข้ามจากจอ 1 ไปจอ 2 ได้ต่อเนื่องเป็นภาพเดียว (Virtual Multi-Monitor Capture)",
+        "แถบเมนูด่วน (Quick Bar) เลื่อนได้สุดขอบซ้าย-ขวา-ล่าง และลากย้ายข้ามไปจอ 2 / จอ 3 ได้อิสระ",
+        "คลิกพื้นที่ว่างหลังวางลูกศร / Callout / กล่อง / วงกลม / Blur จะเคลียร์กรอบเลือกทันทีเหมือน Text และชี้เมาส์เพื่อคลิกขยับใหม่ได้ทุกเมื่อ"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.7.zip",
+      "sha256": "70a832ae24628b89ad1aa5f2f7f9da20b1634e4c5c6a1cb31593cad65b6f22f6"
+    },
+    {
+      "version": "1.2.6",
+      "releaseDate": "2026-12-02",
+      "changelog": [
+        "Security Hardening: SHA-256 Updater + URL Allowlist, Electron Sandbox, Window Picker XSS Fix + CSP, Save-Dialog-only write-file lock"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.6.zip",
+      "sha256": "1c26ea9c5f40ca54a0c9b079f43c9bb380a1ebf4b894665610e12cb997cabbcb"
+    },
+    {
+      "version": "1.2.5",
+      "releaseDate": "2026-12-02",
+      "changelog": [
+        "เพิ่ม Popup แสดงรายการอัปเดตใหม่ (What's New ✨), เส้นประนำสายตาตอนลาก Blur, แก้ Undo Pen/Highlighter หลัง Crop/Cut Out และปรับแคปข้ามจอ Mixed-DPI ให้คมกริบ 1:1"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.5.zip",
+      "sha256": "69e0ee0bee589dba2aeae278cd1e6c5455ddfbed2530f908696b12b0cfa9c0f3"
+    },
+    {
+      "version": "1.2.4",
+      "releaseDate": "2026-12-02",
+      "changelog": [
+        "รองรับแคป 2 จอตามเมาส์ (#1), Undo Cut Out & Crop (#2), เปลี่ยน Quick Bar เป็นไอคอนสีฟ้า (#3), เพิ่ม Blur Solid Mask (#4) และปุ่มแจ้ง Issue"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.4.zip",
+      "sha256": "32ee7067eb3d0fba2882f9a20f63403554385dd760aa326de0c44785519e2430"
+    },
+    {
+      "version": "1.2.3",
+      "releaseDate": "2026-12-01",
+      "changelog": [
+        "รองรับ 2 ภาษา (TH/EN), ชี้แล้วลากขยับสัญลักษณ์ได้ทันที, Callout ลูกศรคม + Text ไร้กรอบ, คลังภาพ Grid + กรองวันที่, Ctrl+Z/Y ทุกภาษา"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.3.zip",
+      "sha256": "d5a28325ce23fe11cf835a05ad1857136ced818ce1ab8b5b39c794bce2dd4c05"
+    },
+    {
+      "version": "1.2.1",
+      "releaseDate": "2026-12-01",
+      "changelog": [
+        "SnapFlow v1.2.1 — รีแบรนด์เป็น SnapFlow พร้อมลากปล่อยเซฟทันที, Auto-Scroll, Panoramic และ GitHub Auto-Update"
+      ],
+      "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v1.2.1.zip",
+      "sha256": "3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8"
+    }
+  ],
+  "sha256": "2fc48947d576860e3f6b89b79fdbd5ac4ca6b7c399b4b70c69a29f2d66c7833a",
+  "downloadUrl": "https://raw.githubusercontent.com/wiraphong-work/SnapFlow/main/releases/v2.0.0.zip"
 }

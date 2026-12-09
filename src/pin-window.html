@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none';">
-  <title>SnapFlow Pinned Image</title>
+  <title>SnapJor Pinned Image</title>
   <style>
     * {
       box-sizing: border-box;
@@ -163,8 +163,8 @@
     function applyPinScale(nextScale) {
       scale = Math.max(0.25, Math.min(3.0, nextScale));
       updateZoomLabel();
-      if (window.snapflowAPI && window.snapflowAPI.resizePinWindow) {
-        window.snapflowAPI.resizePinWindow({
+      if (window.snapjorAPI && window.snapjorAPI.resizePinWindow) {
+        window.snapjorAPI.resizePinWindow({
           pinId,
           width: Math.max(140, Math.round(baseW * scale) + 16),
           height: Math.max(100, Math.round(baseH * scale) + 16)
@@ -172,8 +172,8 @@
       }
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onPinImageData) {
-      window.snapflowAPI.onPinImageData((payload) => {
+    if (window.snapjorAPI && window.snapjorAPI.onPinImageData) {
+      window.snapjorAPI.onPinImageData((payload) => {
         if (!payload || !payload.dataUrl) return;
         pinId = payload.pinId || '';
         dataUrl = payload.dataUrl;
@@ -185,8 +185,8 @@
       });
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.getLanguage) {
-      window.snapflowAPI.getLanguage().then((lang) => {
+    if (window.snapjorAPI && window.snapjorAPI.getLanguage) {
+      window.snapjorAPI.getLanguage().then((lang) => {
         if (lang === 'en') {
           hintEl.textContent = 'Drag across screens • Scroll to zoom • Esc to close';
         }
@@ -210,8 +210,8 @@
     };
 
     document.getElementById('btn-copy').onclick = async () => {
-      if (dataUrl && window.snapflowAPI && window.snapflowAPI.copyImageToClipboard) {
-        await window.snapflowAPI.copyImageToClipboard(dataUrl);
+      if (dataUrl && window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
+        await window.snapjorAPI.copyImageToClipboard(dataUrl);
         const btn = document.getElementById('btn-copy');
         btn.textContent = '✅';
         setTimeout(() => { btn.textContent = '📋'; }, 1100);
@@ -223,8 +223,8 @@
     };
 
     const closePin = () => {
-      if (window.snapflowAPI && window.snapflowAPI.closePinWindow) {
-        window.snapflowAPI.closePinWindow(pinId);
+      if (window.snapjorAPI && window.snapjorAPI.closePinWindow) {
+        window.snapjorAPI.closePinWindow(pinId);
       } else {
         window.close();
       }

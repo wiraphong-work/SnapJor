@@ -11,18 +11,18 @@ function escapeHtml(s) {
 }
 
 function slugify(name) {
-  const base = String(name || 'snapflow-sop')
+  const base = String(name || 'snapjor-sop')
     .trim()
     .replace(/[<>:"/\\|?*]+/g, '')
     .replace(/\s+/g, '-')
     .slice(0, 60);
-  return base || 'snapflow-sop';
+  return base || 'snapjor-sop';
 }
 
 export function exportSopManual({
   title = 'คู่มือการทำงาน (Standard Operating Procedure)',
   subtitle = '',
-  author = 'SnapFlow + AI',
+  author = 'SnapJor + AI',
   format = 'html', // 'html' | 'markdown' | 'both'
   outputDir = 'c:/Users/usEr/Desktop/myprogram/exports/sop',
   steps = [],
@@ -248,7 +248,7 @@ export function exportSopManual({
       </div>
     </header>
     ${stepCardsHtml}
-    <footer class="doc-footer">Generated automatically by SnapFlow MCP • Print or Save as PDF (Ctrl+P)</footer>
+    <footer class="doc-footer">Generated automatically by SnapJor MCP • Print or Save as PDF (Ctrl+P)</footer>
   </div>
 </body>
 </html>`;

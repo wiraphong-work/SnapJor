@@ -1,15 +1,15 @@
 {
-    "name":  "snapflow",
-    "version":  "1.2.12",
-    "description":  "SnapFlow - Screen Capture, Scrolling Stitcher, Video Recorder \u0026 Annotator Desktop App",
+    "name":  "snapjor",
+    "version":  "2.0.0",
+    "description":  "SnapJor - Screen Capture, Scrolling Stitcher, Video Recorder \u0026 Annotator Desktop App",
     "main":  "main.js",
     "scripts":  {
                     "start":  "electron .",
-                    "build:exe":  "electron-packager . SnapFlow --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite",
+                    "build:exe":  "electron-packager . SnapJor --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite",
                     "publish:update":  "powershell -ExecutionPolicy Bypass -File ../../scripts/publish-update.ps1"
                 },
     "keywords":  [
-                     "snapflow",
+                     "snapjor",
                      "screen-capture",
                      "scrolling-capture",
                      "panoramic-stitch",

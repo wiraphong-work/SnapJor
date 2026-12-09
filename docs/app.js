@@ -1,17 +1,37 @@
 /**
- * SnapFlow Download Portal — Multi-Version GitHub Sync, Dark/Light & TH/EN
+ * SnapJor Download Portal — Multi-Version GitHub Sync, Dark/Light & TH/EN
  */
 (function () {
   'use strict';
 
-  const REPO = 'wiraphong-work/SnapFlow';
+  const REPO = 'wiraphong-work/SnapJor';
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
   const VERSION_JSON_URL = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
-  const CACHE_KEY = 'snapflow_web_releases_cache_v1';
+  const CACHE_KEY = 'snapjor_web_releases_cache_v1';
   const CACHE_TTL_MS = 5 * 60 * 1000;
 
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
+    {
+      version: '2.0.0',
+      releaseDate: '2026-12-09',
+      sizeMb: 151.7,
+      downloads: 0,
+      assetName: 'SnapJor-v2.0.0-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.0.0/SnapJor-v2.0.0-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.0.0`,
+      sha256: '2fc48947d576860e3f6b89b79fdbd5ac4ca6b7c399b4b70c69a29f2d66c7833a',
+      notesTh: [
+        '🚀 เปิดตัวแบรนด์ใหม่ SnapJor v2.0.0 อย่างเป็นทางการ (พร้อมเว็บ https://snapjor.work และโฟลเดอร์ข้อมูล %APPDATA%\\SnapJor)',
+        '📋 คลิกขวาคัดลอกรูปภาพได้ทันที (Issue #6): คลิกขวาได้ทั้งบนรูปใน Editor และการ์ดรูปในแถบ History / คลังภาพ',
+        '🛡️ Auto-Migration ไร้ข้อมูลสูญหาย + อัปเกรด Built-in MCP เป็น snapjor (14 Tools)'
+      ],
+      notesEn: [
+        'Official SnapJor v2.0.0 rebrand & launch (new domain https://snapjor.work and clean %APPDATA%\\SnapJor user data directory).',
+        'Right-Click Context Menu (Issue #6): Right-click on the Editor canvas or any History/Library thumbnail to Copy, Save, Pin, Float, or Delete in 1 click.',
+        'Zero-data-loss Auto-Migration from SnapFlow & Built-in MCP upgraded to snapjor (14 tools).'
+      ]
+    },
     {
       version: '1.2.12',
       releaseDate: '2026-12-04',
@@ -22,14 +42,14 @@
       releaseUrl: `https://github.com/${REPO}/releases/tag/v1.2.12`,
       sha256: 'b211c153cbd82b9e6a17799bfc7cf2754c489ef3383eedc3ed005eb2137c5404',
       notesTh: [
-        '✨ รีแบรนด์เป็น SnapFlow 100% เต็มรูปแบบ: ย้ายโฟลเดอร์ข้อมูลเป็น %APPDATA%\\SnapFlow พร้อมระบบ Auto-Migration ย้ายประวัติภาพและหมุดปักจากเวอร์ชันเดิมให้อัตโนมัติโดยข้อมูลไม่หาย',
-        '🧹 ปรับ API ภายใน (window.snapflowAPI), คลาส, ชื่อไฟล์ส่งออก และเอกสารทั้งหมดเป็น SnapFlow ล้วน',
-        '🌐 เปิดตัวหน้าเว็บดาวน์โหลด SnapFlow อย่างเป็นทางการ (รองรับ Dark/Light + TH/EN และโหลดได้ทุกเวอร์ชัน)'
+        '✨ รีแบรนด์เป็น SnapJor 100% เต็มรูปแบบ: ย้ายโฟลเดอร์ข้อมูลเป็น %APPDATA%\\SnapJor พร้อมระบบ Auto-Migration ย้ายประวัติภาพและหมุดปักจากเวอร์ชันเดิมให้อัตโนมัติโดยข้อมูลไม่หาย',
+        '🧹 ปรับ API ภายใน (window.snapjorAPI), คลาส, ชื่อไฟล์ส่งออก และเอกสารทั้งหมดเป็น SnapJor ล้วน',
+        '🌐 เปิดตัวหน้าเว็บดาวน์โหลด SnapJor อย่างเป็นทางการ (รองรับ Dark/Light + TH/EN และโหลดได้ทุกเวอร์ชัน)'
       ],
       notesEn: [
-        '100% pure SnapFlow branding & %APPDATA%\\SnapFlow user data directory with automatic zero-data-loss migration for existing users.',
-        'Renamed internal APIs (window.snapflowAPI), classes, exported filenames, and docs cleanly to SnapFlow.',
-        'Launched official SnapFlow single-page download portal (Dark/Light + TH/EN + multi-version archive).'
+        '100% pure SnapJor branding & %APPDATA%\\SnapJor user data directory with automatic zero-data-loss migration for existing users.',
+        'Renamed internal APIs (window.snapjorAPI), classes, exported filenames, and docs cleanly to SnapJor.',
+        'Launched official SnapJor single-page download portal (Dark/Light + TH/EN + multi-version archive).'
       ]
     },
     {
@@ -67,7 +87,7 @@
       notesEn: [
         'True per-display Mixed-DPI capture (100% + 150%) with zero Monitor 2 shrinking or overlap.',
         'Much faster Ctrl+Q capture launch (30ms settle delay, hung-window skipping).',
-        'Silent non-interactive auth for snapflow_create_github_issue MCP tool.'
+        'Silent non-interactive auth for snapjor_create_github_issue MCP tool.'
       ]
     },
     {
@@ -181,8 +201,8 @@
       downloadUrl: `https://github.com/${REPO}/releases/download/v1.2.1/SnapFlow-v1.2.1-win64.zip`,
       releaseUrl: `https://github.com/${REPO}/releases/tag/v1.2.1`,
       sha256: '3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8',
-      notesTh: ['SnapFlow v1.2.1 — รีแบรนด์เป็น SnapFlow พร้อม Auto-Scroll, Panoramic และ GitHub Auto-Update'],
-      notesEn: ['Initial SnapFlow rebrand with Auto-Scroll, Panoramic capture, and GitHub Auto-Update.']
+      notesTh: ['SnapJor v1.2.1 — รีแบรนด์เป็น SnapJor พร้อม Auto-Scroll, Panoramic และ GitHub Auto-Update'],
+      notesEn: ['Initial SnapJor rebrand with Auto-Scroll, Panoramic capture, and GitHub Auto-Update.']
     }
   ];
 
@@ -202,7 +222,7 @@
       'stat.multimonitor': 'Mixed-DPI 1:1',
       'stat.mcp': 'Built-in AI / MCP',
       'stat.update': 'Hot-Patch อัปเดต',
-      'feat.eyebrow': 'ทำไมต้อง SnapFlow?',
+      'feat.eyebrow': 'ทำไมต้อง SnapJor?',
       'feat.title': 'ครบทุกเครื่องมือแคปหน้าจอ ในไฟล์เดียว',
       'feat.desc': 'ออกแบบมาให้เปิดไว แคปจบ แต่งสวย และเชื่อมต่อ AI ได้ทันทีโดยไม่ต้องลงโปรแกรมเสริม',
       'feat.1.title': 'Smart Auto-Detect & คลิกเดียวแคป',
@@ -218,7 +238,7 @@
       'feat.6.title': 'อัปเดต 1 คลิก & ย้อนกลับเวอร์ชัน',
       'feat.6.desc': 'อัปเดตจาก GitHub ภายใน 3 วินาที ตรวจสอบ SHA-256 ทุกครั้ง สำรองเวอร์ชันเดิมให้อัตโนมัติ และรักษาประวัติภาพ History ครบ 100%',
       'dl.eyebrow': 'Multi-Version Download Hub',
-      'dl.title': 'ดาวน์โหลด SnapFlow ทุกเวอร์ชัน',
+      'dl.title': 'ดาวน์โหลด SnapJor ทุกเวอร์ชัน',
       'dl.desc': 'ดึงรายการเวอร์ชันตรงจาก GitHub Releases อัตโนมัติ เลือกโหลดได้ทั้งเวอร์ชันล่าสุดและเวอร์ชันก่อนหน้าทุกตัว',
       'dl.quickDownload': '⬇️ โหลดตัวที่เลือก',
       'dl.refresh': 'รีเฟรช',
@@ -227,11 +247,11 @@
       'qs.title': 'ไม่ต้องติดตั้ง แตกไฟล์แล้วเปิดใช้ได้เลย',
       'qs.1.title': 'ดาวน์โหลดไฟล์ .zip',
       'qs.1.desc': 'เลือกดาวน์โหลดเวอร์ชันที่ต้องการด้านบน (แนะนำเวอร์ชันล่าสุด Latest) รองรับ Windows 10 / 11 (64-bit)',
-      'qs.2.title': 'แตกไฟล์ & เปิด SnapFlow.exe',
-      'qs.2.desc': 'คลิกขวาแตกไฟล์ไปยังโฟลเดอร์ที่ต้องการ แล้วดับเบิลคลิก SnapFlow.exe ใช้งานได้ทันที ไม่ต้องมีสิทธิ์ Admin',
+      'qs.2.title': 'แตกไฟล์ & เปิด SnapJor.exe',
+      'qs.2.desc': 'คลิกขวาแตกไฟล์ไปยังโฟลเดอร์ที่ต้องการ แล้วดับเบิลคลิก SnapJor.exe ใช้งานได้ทันที ไม่ต้องมีสิทธิ์ Admin',
       'qs.3.title': 'กด Ctrl+Q หรือเชื่อม AI / MCP',
       'qs.3.desc': 'กด Ctrl+Q เพื่อแคปหน้าจอทันที, กด 🔄 อัปเดต ในแอปเพื่อรับเวอร์ชันใหม่ หรือกด 🤖 AI / MCP เพื่อต่อ AI ใน 1 คลิก',
-      'qs.tipTitle': 'มี SnapFlow อยู่ในเครื่องแล้วใช่ไหม?',
+      'qs.tipTitle': 'มี SnapJor อยู่ในเครื่องแล้วใช่ไหม?',
       'qs.tipDesc': 'ไม่ต้องดาวน์โหลดไฟล์ใหญ่ 150 MB ใหม่ทุกครั้ง — แค่เปิดแอปแล้วกดปุ่ม <strong>🔄 อัปเดต</strong> มุมขวาบน ระบบจะอัปเดตแบบ Hot-Patch (~380 KB) ภายใน 3 วินาที พร้อมเก็บประวัติภาพและภาพที่ปักหมุดไว้ครบ 100%',
       'faq.eyebrow': 'FAQ',
       'faq.title': 'คำถามที่พบบ่อย',
@@ -240,15 +260,15 @@
       'faq.2.q': 'ถ้า Windows SmartScreen แจ้งเตือนตอนเปิดครั้งแรกต้องทำอย่างไร?',
       'faq.2.a': 'เนื่องจากเป็นแอปฟรีโอเพนซอร์สที่ยังไม่ได้ซื้อใบรับรอง EV Code Signing ให้คลิก <strong>More info (ข้อมูลเพิ่มเติม)</strong> แล้วกด <strong>Run anyway (เรียกใช้ต่อไป)</strong> ครั้งเดียวครับ หรือตรวจสอบซอร์สโค้ดทั้งหมดได้บน GitHub',
       'faq.3.q': 'ฟีเจอร์ Built-in AI / MCP ต้องลง Node.js เพิ่มไหม?',
-      'faq.3.a': 'ไม่ต้องลงอะไรเพิ่มเลยครับ! SnapFlow ใช้ Node runtime ที่ฝังมาในตัว SnapFlow.exe (ELECTRON_RUN_AS_NODE=1) พร้อม SQLite + OCR ในตัว กดปุ่ม 🤖 AI / MCP ในแอปเพื่อติดตั้งลง Antigravity / Claude Desktop / Cursor ได้ทันที',
+      'faq.3.a': 'ไม่ต้องลงอะไรเพิ่มเลยครับ! SnapJor ใช้ Node runtime ที่ฝังมาในตัว SnapJor.exe (ELECTRON_RUN_AS_NODE=1) พร้อม SQLite + OCR ในตัว กดปุ่ม 🤖 AI / MCP ในแอปเพื่อติดตั้งลง Antigravity / Claude Desktop / Cursor ได้ทันที',
       'faq.4.q': 'ถ้าอยากย้อนกลับไปใช้เวอร์ชันเก่ากว่าทำอย่างไร?',
-      'faq.4.a': 'ทำได้ 2 วิธีครับ: กดเลือกดาวน์โหลดไฟล์ .zip ของเวอร์ชันที่ต้องการจากหน้าเว็บนี้ หรือเปิดแอป SnapFlow → กดปุ่ม 🔄 อัปเดต → เลือก ⏪ ย้อนกลับ เวอร์ชันที่ต้องการในแอปได้เลย',
+      'faq.4.a': 'ทำได้ 2 วิธีครับ: กดเลือกดาวน์โหลดไฟล์ .zip ของเวอร์ชันที่ต้องการจากหน้าเว็บนี้ หรือเปิดแอป SnapJor → กดปุ่ม 🔄 อัปเดต → เลือก ⏪ ย้อนกลับ เวอร์ชันที่ต้องการในแอปได้เลย',
       'footer.tagline': 'โปรแกรมแคปหน้าจอ แต่งภาพ และ Built-in AI / MCP โอเพนซอร์สสำหรับ Windows',
       'footer.reportBug': '🐞 แจ้งบั๊ก / เสนอฟีเจอร์',
       // Dynamic
       'dyn.searchPlaceholder': 'ค้นหาเวอร์ชันหรือฟีเจอร์ เช่น 1.2.11, MCP, 2 จอ...',
       'dyn.latestHeroBadge': '✨ เวอร์ชันล่าสุด v{ver}',
-      'dyn.heroDownload': 'ดาวน์โหลด SnapFlow v{ver}',
+      'dyn.heroDownload': 'ดาวน์โหลด SnapJor v{ver}',
       'dyn.latestPill': '✨ ล่าสุด (Latest)',
       'dyn.downloadBtn': 'ดาวน์โหลด .zip',
       'dyn.githubNotes': 'GitHub ↗',
@@ -260,7 +280,7 @@
       'dyn.syncLoading': 'กำลังซิงก์รายการเวอร์ชันล่าสุดจาก GitHub Releases...',
       'dyn.emptySearch': 'ไม่พบเวอร์ชันที่ตรงกับคำค้นหา "{q}"',
       'dyn.shaCopied': '✅ คัดลอก SHA-256 ของ v{ver} แล้ว',
-      'dyn.dlStarted': '⬇️ กำลังดาวน์โหลด SnapFlow v{ver}...',
+      'dyn.dlStarted': '⬇️ กำลังดาวน์โหลด SnapJor v{ver}...',
       'dyn.refreshed': '🔄 รีเฟรชรายการเวอร์ชันล่าสุดแล้ว',
       'dyn.downloadsCount': '⬇️ โหลดแล้ว {n} ครั้ง',
       'dyn.totalDownloads': '⬇️ โหลดรวม {n} ครั้ง',
@@ -281,7 +301,7 @@
       'stat.multimonitor': 'Mixed-DPI 1:1',
       'stat.mcp': 'Built-in AI / MCP',
       'stat.update': 'Hot-Patch Update',
-      'feat.eyebrow': 'Why SnapFlow?',
+      'feat.eyebrow': 'Why SnapJor?',
       'feat.title': 'Everything You Need in One Portable App',
       'feat.desc': 'Engineered for instant launch, pixel-sharp captures, effortless annotation, and zero-dependency AI workflows.',
       'feat.1.title': 'Smart Auto-Detect & 1-Click Capture',
@@ -297,7 +317,7 @@
       'feat.6.title': '1-Click Updates & Instant Rollback',
       'feat.6.desc': 'SHA-256 verified hot-patch updates from GitHub in 3 seconds, automatic local version backups for offline rollback, and 100% preserved capture history.',
       'dl.eyebrow': 'Multi-Version Download Hub',
-      'dl.title': 'Download Any SnapFlow Version',
+      'dl.title': 'Download Any SnapJor Version',
       'dl.desc': 'Automatically synced from GitHub Releases. Download the newest release or grab any previous version whenever you need it.',
       'dl.quickDownload': '⬇️ Download Selected',
       'dl.refresh': 'Refresh',
@@ -306,28 +326,28 @@
       'qs.title': 'No Installer Needed — Extract & Run',
       'qs.1.title': 'Download the .zip Archive',
       'qs.1.desc': 'Pick the version you want above (Latest recommended). Works on Windows 10 and Windows 11 (64-bit).',
-      'qs.2.title': 'Extract & Launch SnapFlow.exe',
-      'qs.2.desc': 'Unzip into any folder and double-click SnapFlow.exe. Runs immediately with zero admin privileges required.',
+      'qs.2.title': 'Extract & Launch SnapJor.exe',
+      'qs.2.desc': 'Unzip into any folder and double-click SnapJor.exe. Runs immediately with zero admin privileges required.',
       'qs.3.title': 'Press Ctrl+Q or Connect AI / MCP',
       'qs.3.desc': 'Hit Ctrl+Q to capture right away, use 🔄 Updates inside the app for 3-second patches, or click 🤖 AI / MCP for 1-click AI setup.',
-      'qs.tipTitle': 'Already using SnapFlow?',
-      'qs.tipDesc': 'No need to re-download the full 150 MB zip every time — just open SnapFlow and click <strong>🔄 Updates</strong> in the top bar for a 3-second ~380 KB SHA-256 hot-patch while keeping 100% of your captures & pins.',
+      'qs.tipTitle': 'Already using SnapJor?',
+      'qs.tipDesc': 'No need to re-download the full 150 MB zip every time — just open SnapJor and click <strong>🔄 Updates</strong> in the top bar for a 3-second ~380 KB SHA-256 hot-patch while keeping 100% of your captures & pins.',
       'faq.eyebrow': 'FAQ',
       'faq.title': 'Frequently Asked Questions',
       'faq.1.q': 'Will updating delete my capture history or pinned images?',
       'faq.1.a': 'Never! All captures and pins are stored safely in your Windows %APPDATA% user profile directory, separate from the app binaries, so updates and rollbacks keep 100% of your history.',
       'faq.2.q': 'What if Windows SmartScreen appears on first launch?',
-      'faq.2.a': 'Because SnapFlow is a free open-source build without an EV code-signing certificate, click <strong>More info</strong> → <strong>Run anyway</strong> once. You can inspect the full source code on GitHub anytime.',
+      'faq.2.a': 'Because SnapJor is a free open-source build without an EV code-signing certificate, click <strong>More info</strong> → <strong>Run anyway</strong> once. You can inspect the full source code on GitHub anytime.',
       'faq.3.q': 'Does the Built-in AI / MCP server require installing Node.js?',
-      'faq.3.a': 'No extra downloads needed! SnapFlow runs its MCP server directly through SnapFlow.exe (ELECTRON_RUN_AS_NODE=1) with built-in SQLite FTS5 & Windows OCR. Just click 🤖 AI / MCP inside the app.',
+      'faq.3.a': 'No extra downloads needed! SnapJor runs its MCP server directly through SnapJor.exe (ELECTRON_RUN_AS_NODE=1) with built-in SQLite FTS5 & Windows OCR. Just click 🤖 AI / MCP inside the app.',
       'faq.4.q': 'How do I roll back to an older version?',
-      'faq.4.a': 'Either download any previous release .zip directly from the list above, or open SnapFlow → click 🔄 Updates → click ⏪ Rollback next to any version right inside the app.',
+      'faq.4.a': 'Either download any previous release .zip directly from the list above, or open SnapJor → click 🔄 Updates → click ⏪ Rollback next to any version right inside the app.',
       'footer.tagline': 'Open-source screen capture, annotator & AI/MCP studio for Windows.',
       'footer.reportBug': '🐞 Report Bug / Request Feature',
       // Dynamic
       'dyn.searchPlaceholder': 'Search version or feature e.g. 1.2.11, MCP, Mixed-DPI...',
       'dyn.latestHeroBadge': '✨ Latest Release v{ver}',
-      'dyn.heroDownload': 'Download SnapFlow v{ver}',
+      'dyn.heroDownload': 'Download SnapJor v{ver}',
       'dyn.latestPill': '✨ Latest',
       'dyn.downloadBtn': 'Download .zip',
       'dyn.githubNotes': 'GitHub ↗',
@@ -339,7 +359,7 @@
       'dyn.syncLoading': 'Syncing latest releases from GitHub...',
       'dyn.emptySearch': 'No versions match "{q}"',
       'dyn.shaCopied': '✅ Copied SHA-256 for v{ver}',
-      'dyn.dlStarted': '⬇️ Starting download for SnapFlow v{ver}...',
+      'dyn.dlStarted': '⬇️ Starting download for SnapJor v{ver}...',
       'dyn.refreshed': '🔄 Refreshed release list from GitHub',
       'dyn.downloadsCount': '⬇️ {n} downloads',
       'dyn.totalDownloads': '⬇️ {n} downloads',
@@ -436,7 +456,7 @@
   function applyTheme(theme) {
     currentTheme = theme === 'light' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', currentTheme);
-    try { localStorage.setItem('snapflow_web_theme', currentTheme); } catch (_) {}
+    try { localStorage.setItem('snapjor_web_theme', currentTheme); } catch (_) {}
     const icon = document.getElementById('theme-icon');
     if (icon) icon.textContent = currentTheme === 'dark' ? '🌙' : '☀️';
   }
@@ -444,7 +464,7 @@
   function applyLanguage(lang) {
     currentLang = lang === 'en' ? 'en' : 'th';
     document.documentElement.setAttribute('lang', currentLang);
-    try { localStorage.setItem('snapflow_web_lang', currentLang); } catch (_) {}
+    try { localStorage.setItem('snapjor_web_lang', currentLang); } catch (_) {}
 
     const langLabel = document.getElementById('lang-label');
     if (langLabel) langLabel.textContent = currentLang.toUpperCase();
@@ -496,7 +516,7 @@
       };
     }
     if (heroCount) heroCount.textContent = String(releasesData.length);
-    if (metaFile) metaFile.textContent = latest.assetName || `SnapFlow-v${ver}-win64.zip`;
+    if (metaFile) metaFile.textContent = latest.assetName || `SnapJor-v${ver}-win64.zip`;
     if (metaSize) metaSize.textContent = latest.sizeMb ? `${latest.sizeMb} MB` : 'Windows 64-bit';
     if (metaDate) metaDate.textContent = latest.releaseDate || '';
 
@@ -711,8 +731,8 @@
           releaseDate: '',
           sizeMb: null,
           downloads: null,
-          assetName: `SnapFlow-v${clean}-win64.zip`,
-          downloadUrl: `https://github.com/${REPO}/releases/download/v${clean}/SnapFlow-v${clean}-win64.zip`,
+          assetName: `SnapJor-v${clean}-win64.zip`,
+          downloadUrl: `https://github.com/${REPO}/releases/download/v${clean}/SnapJor-v${clean}-win64.zip`,
           releaseUrl: `https://github.com/${REPO}/releases/tag/v${clean}`,
           sha256: '',
           notesTh: [],

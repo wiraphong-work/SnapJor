@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://snapflow.work/sitemap.xml
+Sitemap: https://snapjor.work/sitemap.xml

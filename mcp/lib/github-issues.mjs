@@ -53,7 +53,7 @@ function buildPrefilledNewIssueUrl(cleanRepo, title, body, labels = []) {
 }
 
 export async function createGitHubIssueFromCapture({
-  repo = 'wiraphong-work/SnapFlow',
+  repo = 'wiraphong-work/SnapJor',
   title,
   summary = '',
   stepsToReproduce = [],
@@ -91,14 +91,14 @@ export async function createGitHubIssueFromCapture({
   }
   if (cap) {
     sections.push(
-      `### ภาพอ้างอิงจาก SnapFlow\n` +
+      `### ภาพอ้างอิงจาก SnapJor\n` +
       `- **Capture ID:** \`${cap.id}\`\n` +
       `- **วันที่/เวลา:** ${cap.isoDate} ${cap.time || ''}\n` +
       `- **ขนาดภาพ:** ${cap.width || '?'} × ${cap.height || '?'} px\n` +
       `- **ไฟล์ในเครื่อง:** \`${cap.filePath}\``
     );
   }
-  sections.push('---\n*Created via SnapFlow MCP*');
+  sections.push('---\n*Created via SnapJor MCP*');
 
   const body = sections.join('\n\n');
 
@@ -138,7 +138,7 @@ export async function createGitHubIssueFromCapture({
     headers: {
       Authorization: `Bearer ${auth.token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'SnapFlow-MCP/1.0',
+      'User-Agent': 'SnapJor-MCP/1.0',
       'Content-Type': 'application/json; charset=utf-8'
     },
     body: JSON.stringify(payload)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none';">
-  <title>SnapFlow Quick Widget</title>
+  <title>SnapJor Quick Widget</title>
   <style>
     * {
       box-sizing: border-box;
@@ -419,15 +419,15 @@
 </head>
 <body class="edge-top">
   <div id="widget-root">
-    <!-- Floating Quick Bar Edge Handle (Friendly Blue SnapFlow Icon — no recording red dot!) -->
-    <div class="edge-tab" id="edge-tab" title="ชี้เมาส์เพื่อเปิดแถบเมนูด่วน SnapFlow Quick Bar (ลากเพื่อย้ายตำแหน่งได้)">
+    <!-- Floating Quick Bar Edge Handle (Friendly Blue SnapJor Icon — no recording red dot!) -->
+    <div class="edge-tab" id="edge-tab" title="ชี้เมาส์เพื่อเปิดแถบเมนูด่วน SnapJor Quick Bar (ลากเพื่อย้ายตำแหน่งได้)">
       <span class="tab-brand-icon" aria-hidden="true">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 2v4M2 6h4M18 2v4M22 6h-4M6 22v-4M2 18h4M18 22v-4M22 18h-4" />
           <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
         </svg>
       </span>
-      <span class="tab-label">SnapFlow</span>
+      <span class="tab-label">SnapJor</span>
       <div class="tab-grip">
         <span></span><span></span><span></span>
       </div>
@@ -438,7 +438,7 @@
       <div class="drawer-top">
         <div class="drag-pill" id="drag-handle" title="คลิกค้างแล้วลากเพื่อย้ายตำแหน่งแถบเมนูด่วนไปไว้ขอบบน ซ้าย หรือขวาของจอ">
           <span>⠿</span>
-          <span>SnapFlow Quick Bar</span>
+          <span>SnapJor Quick Bar</span>
         </div>
         <button class="btn-red-capture" data-action="capture-all" id="w-btn-capture" title="เปิดโหมดแคปหน้าจอพร้อมลูกศรเลื่อน">
           <span class="red-lens"></span>
@@ -526,7 +526,7 @@
         fEditor: '🖼️ เปิด Editor',
         fCombine: '🧩 รวมภาพ',
         fHide: '🙈 ซ่อนแถบ',
-        tabTitle: 'ชี้เมาส์เพื่อเปิดแถบเมนูด่วน SnapFlow Quick Bar (ลากเพื่อย้ายตำแหน่งได้)',
+        tabTitle: 'ชี้เมาส์เพื่อเปิดแถบเมนูด่วน SnapJor Quick Bar (ลากเพื่อย้ายตำแหน่งได้)',
         dragTitle: 'คลิกค้างแล้วลากเพื่อย้ายตำแหน่งแถบเมนูด่วนไปไว้ขอบบน ซ้าย หรือขวาของจอ'
       },
       en: {
@@ -546,7 +546,7 @@
         fEditor: '🖼️ Editor',
         fCombine: '🧩 Combine',
         fHide: '🙈 Hide Bar',
-        tabTitle: 'Hover to open SnapFlow Quick Bar (drag to dock on top, left, or right edge)',
+        tabTitle: 'Hover to open SnapJor Quick Bar (drag to dock on top, left, or right edge)',
         dragTitle: 'Drag to dock Quick Bar on top, left, or right screen edge'
       }
     };
@@ -593,18 +593,18 @@
       document.body.className = 'edge-' + cfg.edge + anchorCls;
     }
 
-    if (window.snapflowAPI) {
-      if (window.snapflowAPI.getWidgetConfig) {
-        window.snapflowAPI.getWidgetConfig().then(applyEdgeClass).catch(() => {});
+    if (window.snapjorAPI) {
+      if (window.snapjorAPI.getWidgetConfig) {
+        window.snapjorAPI.getWidgetConfig().then(applyEdgeClass).catch(() => {});
       }
-      if (window.snapflowAPI.onWidgetEdgeChanged) {
-        window.snapflowAPI.onWidgetEdgeChanged(applyEdgeClass);
+      if (window.snapjorAPI.onWidgetEdgeChanged) {
+        window.snapjorAPI.onWidgetEdgeChanged(applyEdgeClass);
       }
-      if (window.snapflowAPI.getLanguage) {
-        window.snapflowAPI.getLanguage().then(applyWidgetLang).catch(() => {});
+      if (window.snapjorAPI.getLanguage) {
+        window.snapjorAPI.getLanguage().then(applyWidgetLang).catch(() => {});
       }
-      if (window.snapflowAPI.onLanguageChanged) {
-        window.snapflowAPI.onLanguageChanged(applyWidgetLang);
+      if (window.snapjorAPI.onLanguageChanged) {
+        window.snapjorAPI.onLanguageChanged(applyWidgetLang);
       }
     }
 
@@ -617,8 +617,8 @@
         root.classList.add('expanded');
         if (!isInteractive) {
           isInteractive = true;
-          if (window.snapflowAPI && window.snapflowAPI.setWidgetInteractive) {
-            window.snapflowAPI.setWidgetInteractive(true);
+          if (window.snapjorAPI && window.snapjorAPI.setWidgetInteractive) {
+            window.snapjorAPI.setWidgetInteractive(true);
           }
         }
       } else {
@@ -627,8 +627,8 @@
           root.classList.remove('expanded');
           if (isInteractive) {
             isInteractive = false;
-            if (window.snapflowAPI && window.snapflowAPI.setWidgetInteractive) {
-              window.snapflowAPI.setWidgetInteractive(false);
+            if (window.snapjorAPI && window.snapjorAPI.setWidgetInteractive) {
+              window.snapjorAPI.setWidgetInteractive(false);
             }
           }
         }, 200);
@@ -646,8 +646,8 @@
 
     window.addEventListener('mousemove', (e) => {
       if (isDragging) {
-        if (window.snapflowAPI && window.snapflowAPI.moveWidget) {
-          window.snapflowAPI.moveWidget({ screenX: e.screenX, screenY: e.screenY });
+        if (window.snapjorAPI && window.snapjorAPI.moveWidget) {
+          window.snapjorAPI.moveWidget({ screenX: e.screenX, screenY: e.screenY });
         }
         return;
       }
@@ -700,8 +700,8 @@
           moved = true;
           isDragging = true;
         }
-        if (isDragging && window.snapflowAPI && window.snapflowAPI.moveWidget) {
-          window.snapflowAPI.moveWidget({ screenX: pe.screenX, screenY: pe.screenY });
+        if (isDragging && window.snapjorAPI && window.snapjorAPI.moveWidget) {
+          window.snapjorAPI.moveWidget({ screenX: pe.screenX, screenY: pe.screenY });
         }
       };
 
@@ -730,8 +730,8 @@
     function triggerAction(action) {
       root.classList.remove('expanded');
       isInteractive = false;
-      if (window.snapflowAPI && window.snapflowAPI.widgetAction) {
-        window.snapflowAPI.widgetAction(action);
+      if (window.snapjorAPI && window.snapjorAPI.widgetAction) {
+        window.snapjorAPI.widgetAction(action);
       }
     }
 

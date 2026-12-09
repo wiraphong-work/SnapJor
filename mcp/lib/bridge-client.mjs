@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { getSnapFlowUserDataDir } from './store.mjs';
+import { getSnapJorUserDataDir } from './store.mjs';
 
 export function getBridgeInfo() {
-  const bridgeFile = path.join(getSnapFlowUserDataDir(), 'mcp_bridge.json');
+  const bridgeFile = path.join(getSnapJorUserDataDir(), 'mcp_bridge.json');
   if (!fs.existsSync(bridgeFile)) return null;
   try {
     const raw = fs.readFileSync(bridgeFile, 'utf8').replace(/^\uFEFF/, '');
@@ -15,13 +15,13 @@ export function getBridgeInfo() {
   }
 }
 
-export async function callSnapFlowBridge(endpoint, { method = 'POST', body = null, timeoutMs = 15000 } = {}) {
+export async function callSnapJorBridge(endpoint, { method = 'POST', body = null, timeoutMs = 15000 } = {}) {
   const info = getBridgeInfo();
   if (!info) {
     return {
       ok: false,
       offline: true,
-      error: 'SnapFlow desktop app is not running (or MCP bridge is not active yet). Please open SnapFlow.exe first.'
+      error: 'SnapJor desktop app is not running (or MCP bridge is not active yet). Please open SnapJor.exe first.'
     };
   }
 
@@ -48,7 +48,7 @@ export async function callSnapFlowBridge(endpoint, { method = 'POST', body = nul
     return {
       ok: false,
       offline: true,
-      error: `Unable to reach SnapFlow bridge on 127.0.0.1:${info.port}: ${err.message}`
+      error: `Unable to reach SnapJor bridge on 127.0.0.1:${info.port}: ${err.message}`
     };
   } finally {
     clearTimeout(timer);

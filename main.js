@@ -40,16 +40,20 @@ function hardenWebContents(wc) {
 }
 
 const appDataBase = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-const snapflowUserDataDir = path.join(appDataBase, 'SnapFlow');
-const legacyUserDataDir = path.join(appDataBase, 'SnagitStudio');
+const snapjorUserDataDir = path.join(appDataBase, 'SnapJor');
+const legacyUserDataCandidates = [
+  path.join(appDataBase, 'SnapFlow'),
+  path.join(appDataBase, 'SnagitStudio')
+];
 
 function migrateLegacyUserDataIfNeeded() {
   try {
-    const markerPath = path.join(snapflowUserDataDir, '.migrated_from_legacy');
+    const markerPath = path.join(snapjorUserDataDir, '.migrated_from_legacy');
     if (fs.existsSync(markerPath)) return { migrated: false, reason: 'already-done' };
-    if (!fs.existsSync(legacyUserDataDir)) return { migrated: false, reason: 'no-legacy-dir' };
+    const sourceLegacyDir = legacyUserDataCandidates.find((d) => fs.existsSync(d));
+    if (!sourceLegacyDir) return { migrated: false, reason: 'no-legacy-dir' };
 
-    fs.mkdirSync(snapflowUserDataDir, { recursive: true });
+    fs.mkdirSync(snapjorUserDataDir, { recursive: true });
     const itemsToMigrate = [
       'captures',
       'version_backups',
@@ -65,25 +69,29 @@ function migrateLegacyUserDataIfNeeded() {
     ];
     const copied = [];
     for (const item of itemsToMigrate) {
-      const srcPath = path.join(legacyUserDataDir, item);
-      const dstPath = path.join(snapflowUserDataDir, item);
+      const srcPath = path.join(sourceLegacyDir, item);
+      const dstPath = path.join(snapjorUserDataDir, item);
       if (fs.existsSync(srcPath) && !fs.existsSync(dstPath)) {
         fs.cpSync(srcPath, dstPath, { recursive: true, force: false, errorOnExist: false });
         copied.push(item);
       }
     }
-    fs.writeFileSync(markerPath, JSON.stringify({ migratedAt: new Date().toISOString(), copied }, null, 2), 'utf8');
-    return { migrated: true, copied };
+    fs.writeFileSync(markerPath, JSON.stringify({
+      migratedAt: new Date().toISOString(),
+      from: path.basename(sourceLegacyDir),
+      copied
+    }, null, 2), 'utf8');
+    return { migrated: true, from: path.basename(sourceLegacyDir), copied };
   } catch (err) {
     return { migrated: false, error: err && err.message ? err.message : String(err) };
   }
 }
 
 const legacyMigrationResult = migrateLegacyUserDataIfNeeded();
-app.setName('SnapFlow');
-app.setPath('userData', snapflowUserDataDir);
+app.setName('SnapJor');
+app.setPath('userData', snapjorUserDataDir);
 
-const debugLogPath = path.join(snapflowUserDataDir, 'debug.log');
+const debugLogPath = path.join(snapjorUserDataDir, 'debug.log');
 function debugLog(...args) {
   try {
     const dir = path.dirname(debugLogPath);
@@ -94,7 +102,7 @@ function debugLog(...args) {
   console.log(...args);
 }
 
-debugLog('SnapFlow initializing... argv:', process.argv, 'userData:', snapflowUserDataDir, 'migration:', legacyMigrationResult);
+debugLog('SnapJor initializing... argv:', process.argv, 'userData:', snapjorUserDataDir, 'migration:', legacyMigrationResult);
 
 // Robust cross-version image clipboard writer (Electron 45+ W3C ClipboardItem & legacy fallback)
 async function writeImageToClipboard(dataUrl) {
@@ -329,12 +337,12 @@ function relaunchAfterUpdate(info) {
   try { app.releaseSingleInstanceLock(); } catch (_) { }
   const cleanArgs = process.argv.slice(1).filter((a) => a !== '--hidden' && a !== '--post-update');
   cleanArgs.push('--post-update');
-  debugLog('Relaunching SnapFlow after update with args:', cleanArgs);
+  debugLog('Relaunching SnapJor after update with args:', cleanArgs);
   app.relaunch({ args: cleanArgs });
   app.exit(0);
 }
 
-// SnapFlow OneClick Floating Edge Widget Configuration ("แถบเมนูด่วน Quick Bar")
+// SnapJor OneClick Floating Edge Widget Configuration ("แถบเมนูด่วน Quick Bar")
 const widgetConfigFile = path.join(app.getPath('userData'), 'widget_config.json');
 const DEFAULT_WIDGET_CONFIG = {
   enabled: true,
@@ -821,7 +829,7 @@ function createWindow(initiallyHidden = false) {
     height: 820,
     minWidth: 1000,
     minHeight: 650,
-    title: 'SnapFlow - Screen Capture & Annotator',
+    title: 'SnapJor - Screen Capture & Annotator',
     icon: path.join(__dirname, 'assets', 'icon.png'),
     backgroundColor: '#FFFFFF',
     frame: false, // Sleek frameless design
@@ -902,7 +910,7 @@ function formatAcceleratorForMenu(accelerator) {
     .replace(/\+/g, '+');
 }
 
-// Create / Manage SnapFlow Floating Quick Bar (Multi-Monitor & Full-Edge Sliding)
+// Create / Manage SnapJor Floating Quick Bar (Multi-Monitor & Full-Edge Sliding)
 const WIDGET_WIN_W = 380;
 const WIDGET_WIN_H = 540;
 
@@ -1066,7 +1074,7 @@ function updateTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: isEn ? `🖼️ Open SnapFlow Editor (${tog})` : `🖼️ เปิด SnapFlow Editor (${tog})`,
+      label: isEn ? `🖼️ Open SnapJor Editor (${tog})` : `🖼️ เปิด SnapJor Editor (${tog})`,
       click: () => {
         toggleMainWindow();
       }
@@ -1113,7 +1121,7 @@ function updateTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: isEn ? '❌ Quit SnapFlow' : '❌ ออกจากโปรแกรม (Quit)',
+      label: isEn ? '❌ Quit SnapJor' : '❌ ออกจากโปรแกรม (Quit)',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -1122,7 +1130,7 @@ function updateTrayMenu() {
   ]);
 
   tray.setContextMenu(contextMenu);
-  tray.setToolTip(isEn ? `SnapFlow (${cap}: Capture | ${tog}: Open Editor)` : `SnapFlow (${cap}: แคปภาพ | ${tog}: เปิดโปรแกรม)`);
+  tray.setToolTip(isEn ? `SnapJor (${cap}: Capture | ${tog}: Open Editor)` : `SnapJor (${cap}: แคปภาพ | ${tog}: เปิดโปรแกรม)`);
 }
 
 // System Tray
@@ -1131,7 +1139,7 @@ function createTray() {
     const iconPath = path.join(__dirname, 'assets', 'icon.png');
     const trayIcon = nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 });
     tray = new Tray(trayIcon);
-    tray.setToolTip('SnapFlow (Ctrl+Q: แคปภาพ | Ctrl+Shift+S: เปิดโปรแกรม)');
+    tray.setToolTip('SnapJor (Ctrl+Q: แคปภาพ | Ctrl+Shift+S: เปิดโปรแกรม)');
 
     updateTrayMenu();
 
@@ -1205,7 +1213,7 @@ function registerGlobalShortcuts() {
       } catch (e) { }
     }
 
-    // 2. Open / Toggle SnapFlow editor window
+    // 2. Open / Toggle SnapJor editor window
     if (toggleKey) {
       try {
         result.toggle = globalShortcut.register(toggleKey, () => {
@@ -1685,12 +1693,12 @@ ipcMain.handle('open-external-url', async (event, url) => {
     if (typeof url !== 'string') return { success: false, error: 'Invalid URL' };
     const parsed = new URL(url.trim());
     const settings = readUpdateSettings();
-    const allowedRepo = (settings.repo || 'wiraphong-work/SnapFlow').toLowerCase();
+    const allowedRepo = (settings.repo || 'wiraphong-work/SnapJor').toLowerCase();
     const pathLower = parsed.pathname.toLowerCase();
     if (
       parsed.protocol === 'https:' &&
       parsed.hostname.toLowerCase() === 'github.com' &&
-      (pathLower.startsWith(`/${allowedRepo}`) || pathLower.startsWith('/wiraphong-work/snapflow'))
+      (pathLower.startsWith(`/${allowedRepo}`) || pathLower.startsWith('/wiraphong-work/snapjor') || pathLower.startsWith('/wiraphong-work/snapflow'))
     ) {
       await shell.openExternal(parsed.toString());
       return { success: true };
@@ -2084,7 +2092,7 @@ ipcMain.handle('finish-snip', async (event, croppedDataUrl) => {
     await writeImageToClipboard(croppedDataUrl);
   }
 
-  // Open & Focus the SnapFlow Editor (always maximized for maximum workspace!)
+  // Open & Focus the SnapJor Editor (always maximized for maximum workspace!)
   if (!mainWindow) {
     createWindow();
   } else {
@@ -2112,7 +2120,7 @@ ipcMain.handle('cancel-snip', () => {
   return { success: true };
 });
 
-// IPC: SnapFlow OneClick Floating Edge Widget ("ติ่งลัดขอบจอ")
+// IPC: SnapJor OneClick Floating Edge Widget ("ติ่งลัดขอบจอ")
 ipcMain.handle('get-widget-config', () => {
   return readWidgetConfig();
 });
@@ -2351,10 +2359,10 @@ function startMcpBridgeServer() {
           const body = await readJsonBody(req);
           const mode = String(body.mode || 'fullscreen');
           if (mode === 'fullscreen') {
-            const hideSnapFlow = body.hideSnapFlow !== false;
+            const hideSnapJor = body.hideSnapJor !== false && body.hideSnapFlow !== false;
             const openEditor = !!body.openEditor;
             const wasMainVisible = !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
-            if (hideSnapFlow) {
+            if (hideSnapJor) {
               if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) widgetWindow.hide();
               if (wasMainVisible) mainWindow.hide();
               await new Promise((r) => setTimeout(r, 200));
@@ -2568,7 +2576,7 @@ ipcMain.handle('get-mcp-setup-info', () => {
       if (fs.existsSync(t.configPath)) {
         configExists = true;
         const parsed = JSON.parse(fs.readFileSync(t.configPath, 'utf8').replace(/^\uFEFF/, ''));
-        if (parsed && parsed.mcpServers && parsed.mcpServers.snapflow) {
+        if (parsed && parsed.mcpServers && parsed.mcpServers.snapjor) {
           installed = true;
         }
       }
@@ -2589,7 +2597,7 @@ ipcMain.handle('get-mcp-setup-info', () => {
     serverExists: fs.existsSync(path.join(__dirname, 'mcp', 'server.mjs')),
     exePath: serverCfg.command,
     serverPath: serverCfg.args[0],
-    configSnippet: JSON.stringify({ mcpServers: { snapflow: serverCfg } }, null, 2),
+    configSnippet: JSON.stringify({ mcpServers: { snapjor: serverCfg } }, null, 2),
     clients
   };
 });
@@ -2618,9 +2626,12 @@ ipcMain.handle('install-mcp-client', (event, clientId) => {
     if (!data.mcpServers || typeof data.mcpServers !== 'object' || Array.isArray(data.mcpServers)) {
       data.mcpServers = {};
     }
-    data.mcpServers.snapflow = buildBundledMcpServerConfig();
+    data.mcpServers.snapjor = buildBundledMcpServerConfig();
+    if (data.mcpServers.snapflow) {
+      delete data.mcpServers.snapflow;
+    }
     fs.writeFileSync(target.configPath, JSON.stringify(data, null, 2), 'utf8');
-    debugLog('Installed SnapFlow MCP into', target.name, '->', target.configPath);
+    debugLog('Installed SnapJor MCP into', target.name, '->', target.configPath);
     return { success: true, clientId: target.id, name: target.name, configPath: target.configPath };
   } catch (err) {
     debugLog('install-mcp-client error:', err);
@@ -3077,7 +3088,7 @@ ipcMain.handle('save-file-dialog', async (event, { defaultName, defaultPath, fil
   try {
     const result = await dialog.showSaveDialog(mainWindow, {
       title: 'Save Capture',
-      defaultPath: defaultName || 'SnapFlow-Capture.png',
+      defaultPath: defaultName || 'SnapJor-Capture.png',
       filters: filters || [
         { name: 'Images (PNG)', extensions: ['png'] },
         { name: 'JPEG Image', extensions: ['jpg', 'jpeg'] },
@@ -3159,9 +3170,21 @@ function readUpdateSettings() {
     }
   } catch (e) {}
 
+  let repo = normalizeRepoSlug(saved.repo || localVer.repo || 'wiraphong-work/SnapJor');
+  if (repo.toLowerCase() === 'wiraphong-work/snapflow') {
+    repo = 'wiraphong-work/SnapJor';
+    try {
+      fs.writeFileSync(updateConfigFile, JSON.stringify({
+        repo,
+        branch: saved.branch || localVer.branch || 'main',
+        autoUpdate: saved.autoUpdate !== undefined ? !!saved.autoUpdate : false
+      }, null, 2), 'utf8');
+    } catch (_) { }
+  }
+
   return {
-    currentVersion: localVer.version || app.getVersion() || '1.2.1',
-    repo: normalizeRepoSlug(saved.repo || localVer.repo || ''),
+    currentVersion: localVer.version || app.getVersion() || '2.0.0',
+    repo,
     branch: saved.branch || localVer.branch || 'main',
     autoUpdate: saved.autoUpdate !== undefined ? !!saved.autoUpdate : false
   };
@@ -3209,7 +3232,7 @@ async function backupCurrentAppVersion(force = false) {
         await fs.promises.cp(srcDir, path.join(destDir, dirName), { recursive: true, force: true });
       }
     }
-    debugLog('Backed up SnapFlow version locally:', ver, '->', destDir);
+    debugLog('Backed up SnapJor version locally:', ver, '->', destDir);
     return destDir;
   } catch (err) {
     debugLog('backupCurrentAppVersion warning:', err);
@@ -3422,13 +3445,16 @@ function isAllowedUpdateUrl(urlStr, settings) {
     const u = new URL(String(urlStr || '').trim());
     if (u.protocol !== 'https:') return false;
     const host = u.hostname.toLowerCase();
-    const repo = String((settings && settings.repo) || 'wiraphong-work/SnapFlow').toLowerCase();
+    const repo = String((settings && settings.repo) || 'wiraphong-work/SnapJor').toLowerCase();
+    const allowedRepos = Array.from(new Set([repo, 'wiraphong-work/snapjor', 'wiraphong-work/snapflow']));
     const pathLower = u.pathname.toLowerCase();
-    if (host === 'raw.githubusercontent.com' && pathLower.startsWith(`/${repo}/`) && pathLower.endsWith('.zip')) {
-      return true;
-    }
-    if (host === 'github.com' && pathLower.startsWith(`/${repo}/releases/`) && pathLower.endsWith('.zip')) {
-      return true;
+    for (const r of allowedRepos) {
+      if (host === 'raw.githubusercontent.com' && pathLower.startsWith(`/${r}/`) && pathLower.endsWith('.zip')) {
+        return true;
+      }
+      if (host === 'github.com' && pathLower.startsWith(`/${r}/releases/`) && pathLower.endsWith('.zip')) {
+        return true;
+      }
     }
     return false;
   } catch (_) {
@@ -3490,7 +3516,7 @@ ipcMain.handle('apply-app-update', async (event, payload) => {
 
     // Case 1: Instant local backup rollback/switch (works even offline!)
     if (localBackupPath && fs.existsSync(path.join(localBackupPath, 'main.js')) && (opts.useLocalBackup || !downloadUrl)) {
-      debugLog('Restoring SnapFlow from local version backup:', localBackupPath);
+      debugLog('Restoring SnapJor from local version backup:', localBackupPath);
       await copyAllowlistedUpdateFiles(localBackupPath, __dirname);
       relaunchAfterUpdate({ fromVersion: currentVerBeforeUpdate, toVersion: targetVer, action: updateAction });
       return { success: true, restoredFromBackup: true };
@@ -3532,8 +3558,8 @@ ipcMain.handle('apply-app-update', async (event, payload) => {
     }
 
     const tempDir = app.getPath('temp');
-    const zipPath = path.join(tempDir, `snapflow_update_${Date.now()}.zip`);
-    const extractDir = path.join(tempDir, `snapflow_extract_${Date.now()}`);
+    const zipPath = path.join(tempDir, `snapjor_update_${Date.now()}.zip`);
+    const extractDir = path.join(tempDir, `snapjor_extract_${Date.now()}`);
     await fs.promises.writeFile(zipPath, zipBuffer);
     await fs.promises.mkdir(extractDir, { recursive: true });
 

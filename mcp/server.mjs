@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * ==========================================================
- * SNAPFLOW BUILT-IN ZERO-DEPENDENCY MCP SERVER (Stdio JSON-RPC 2.0)
+ * SNAPJOR BUILT-IN ZERO-DEPENDENCY MCP SERVER (Stdio JSON-RPC 2.0)
  * ==========================================================
- * Runs directly via SnapFlow.exe (ELECTRON_RUN_AS_NODE=1) or Node.js 22+
+ * Runs directly via SnapJor.exe (ELECTRON_RUN_AS_NODE=1) or Node.js 22+
  * with ZERO external npm dependencies!
  *
- * Exposes 13 tools covering all 6 SnapFlow AI workflows:
+ * Exposes 13 tools covering all 6 SnapJor AI workflows:
  *  1. Vision Context Bridge (status, list, get latest image, pin history)
  *  2. Auto-SOP Manual Export (Standalone HTML print-to-PDF & Markdown)
  *  3. Bug Report -> GitHub Issue Creator
- *  4. Bidirectional SnapFlow Control (capture, open editor, float image & sticky notes)
+ *  4. Bidirectional SnapJor Control (capture, open editor, float image & sticky notes)
  *  5. Smart Privacy Guard (Solid / Pixelate / Blur redaction)
  *  6. Screenshot Memory Search (SQLite FTS5 + Thai substring search + Windows Native OCR)
  */
@@ -34,12 +34,12 @@ import {
   upsertMemoryRecord,
   searchMemory
 } from './lib/store.mjs';
-import { callSnapFlowBridge, getBridgeInfo } from './lib/bridge-client.mjs';
+import { callSnapJorBridge, getBridgeInfo } from './lib/bridge-client.mjs';
 import { redactImageFile, annotateImageFile, cropImageFile, renderNoteCardPng, runWindowsOcr } from './lib/image-ops.mjs';
 import { exportSopManual } from './lib/sop-exporter.mjs';
 import { createGitHubIssueFromCapture } from './lib/github-issues.mjs';
 
-const SERVER_INFO = { name: 'snapflow-mcp', version: '1.0.0' };
+const SERVER_INFO = { name: 'snapjor-mcp', version: '1.0.0' };
 const SUPPORTED_PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 function jsonText(obj) {
@@ -58,16 +58,16 @@ function errorResult(message, extra = null) {
 // ==========================================================
 const TOOLS = [
   {
-    name: 'snapflow_status',
-    title: 'SnapFlow Status',
-    description: 'Check whether the SnapFlow desktop app MCP bridge is online, total captures in library, and memory index statistics.',
+    name: 'snapjor_status',
+    title: 'SnapJor Status',
+    description: 'Check whether the SnapJor desktop app MCP bridge is online, total captures in library, and memory index statistics.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     handler: async () => {
       const captures = readCapturesMetadata();
       const memMap = getMemoryMap();
       const bridgeInfo = getBridgeInfo();
       const bridgeStatus = bridgeInfo
-        ? await callSnapFlowBridge('/status', { method: 'GET', timeoutMs: 3000 })
+        ? await callSnapJorBridge('/status', { method: 'GET', timeoutMs: 3000 })
         : { ok: false, offline: true };
       return {
         content: [
@@ -86,9 +86,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_list_captures',
-    title: 'List SnapFlow Captures',
-    description: 'List screenshots stored in SnapFlow Captures History & Library, with optional date range, pinned-only filter, and indexed memory metadata.',
+    name: 'snapjor_list_captures',
+    title: 'List SnapJor Captures',
+    description: 'List screenshots stored in SnapJor Captures History & Library, with optional date range, pinned-only filter, and indexed memory metadata.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -137,9 +137,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_get_capture',
-    title: 'Get SnapFlow Capture Image',
-    description: 'Fetch a screenshot from SnapFlow History by captureId (or omit/pass "latest" for the most recent capture). Returns both metadata and the PNG image directly into AI vision context.',
+    name: 'snapjor_get_capture',
+    title: 'Get SnapJor Capture Image',
+    description: 'Fetch a screenshot from SnapJor History by captureId (or omit/pass "latest" for the most recent capture). Returns both metadata and the PNG image directly into AI vision context.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -175,9 +175,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_pin_history',
+    name: 'snapjor_pin_history',
     title: 'Pin/Unpin Capture in History',
-    description: 'Pin a capture so it always stays at the #1 first position in SnapFlow History & Library, or unpin it.',
+    description: 'Pin a capture so it always stays at the #1 first position in SnapJor History & Library, or unpin it.',
     inputSchema: {
       type: 'object',
       required: ['captureId'],
@@ -190,7 +190,7 @@ const TOOLS = [
       if (!captureId) return errorResult('captureId is required');
       const updated = setCapturePinnedInHistory(captureId, pinned);
       if (!updated) return errorResult(`Capture ID not found: ${captureId}`);
-      await callSnapFlowBridge('/refresh-history', {
+      await callSnapJorBridge('/refresh-history', {
         body: { toast: updated.pinned ? '📌 ปักหมุดภาพให้อยู่อันแรกแล้ว (via MCP)' : 'ยกเลิกปักหมุดภาพแล้ว (via MCP)' }
       });
       return {
@@ -199,15 +199,15 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_trigger_capture',
-    title: 'Trigger SnapFlow Screen Capture',
-    description: 'Command SnapFlow desktop app to capture the screen. "fullscreen" captures immediately and returns the PNG image directly; interactive modes ("region", "scroll-down", "scroll-right", "panoramic") open the SnapFlow Snipper overlay.',
+    name: 'snapjor_trigger_capture',
+    title: 'Trigger SnapJor Screen Capture',
+    description: 'Command SnapJor desktop app to capture the screen. "fullscreen" captures immediately and returns the PNG image directly; interactive modes ("region", "scroll-down", "scroll-right", "panoramic") open the SnapJor Snipper overlay.',
     inputSchema: {
       type: 'object',
       properties: {
         mode: { type: 'string', enum: ['fullscreen', 'region', 'scroll-down', 'scroll-right', 'panoramic'], description: 'Capture mode (default: fullscreen)' },
-        openEditor: { type: 'boolean', description: 'Bring SnapFlow Editor to front after fullscreen capture (default: false)' },
-        hideSnapFlow: { type: 'boolean', description: 'Hide SnapFlow window before fullscreen capture (default: true)' },
+        openEditor: { type: 'boolean', description: 'Bring SnapJor Editor to front after fullscreen capture (default: false)' },
+        hideSnapJor: { type: 'boolean', description: 'Hide SnapJor window before fullscreen capture (default: true)' },
         copyToClipboard: { type: 'boolean', description: 'Copy captured image to clipboard (default: false)' },
         includeImage: { type: 'boolean', description: 'Return captured PNG image directly to AI (default: true for fullscreen)' },
         crop: {
@@ -224,22 +224,22 @@ const TOOLS = [
         }
       }
     },
-    handler: async ({ mode = 'fullscreen', openEditor = false, hideSnapFlow = true, copyToClipboard = false, includeImage = true, crop = null } = {}) => {
-      const res = await callSnapFlowBridge('/capture', {
-        body: { mode, openEditor, hideSnapFlow, copyToClipboard },
+    handler: async ({ mode = 'fullscreen', openEditor = false, hideSnapJor = true, copyToClipboard = false, includeImage = true, crop = null } = {}) => {
+      const res = await callSnapJorBridge('/capture', {
+        body: { mode, openEditor, hideSnapJor, copyToClipboard },
         timeoutMs: 20000
       });
       if (!res.ok) return errorResult(res.error || 'Capture bridge call failed', res);
 
       if (mode === 'fullscreen' && crop && res.capture?.filePath && fs.existsSync(res.capture.filePath)) {
-        const tmpCrop = path.join(os.tmpdir(), `snapflow_capcrop_${Date.now()}.png`);
+        const tmpCrop = path.join(os.tmpdir(), `snapjor_capcrop_${Date.now()}.png`);
         const dims = await cropImageFile(res.capture.filePath, tmpCrop, crop);
         fs.copyFileSync(tmpCrop, res.capture.filePath);
         try { fs.unlinkSync(tmpCrop); } catch { }
         res.capture.width = dims.width || res.capture.width;
         res.capture.height = dims.height || res.capture.height;
         res.cropped = true;
-        await callSnapFlowBridge('/refresh-history', { body: { selectCaptureId: openEditor ? res.capture.id : null } });
+        await callSnapJorBridge('/refresh-history', { body: { selectCaptureId: openEditor ? res.capture.id : null } });
       }
 
       const content = [jsonText(res)];
@@ -251,9 +251,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_open_in_editor',
-    title: 'Open Capture in SnapFlow Editor',
-    description: 'Open a specific capture (or latest) in the SnapFlow desktop Editor window and bring SnapFlow to the front.',
+    name: 'snapjor_open_in_editor',
+    title: 'Open Capture in SnapJor Editor',
+    description: 'Open a specific capture (or latest) in the SnapJor desktop Editor window and bring SnapJor to the front.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -263,15 +263,15 @@ const TOOLS = [
     handler: async ({ captureId = 'latest' } = {}) => {
       const cap = resolveCapture(captureId);
       if (!cap) return errorResult(`Capture not found: ${captureId}`);
-      const res = await callSnapFlowBridge('/open-capture', { body: { captureId: cap.id } });
-      if (!res.ok) return errorResult(res.error || 'Failed to open capture in SnapFlow', res);
+      const res = await callSnapJorBridge('/open-capture', { body: { captureId: cap.id } });
+      if (!res.ok) return errorResult(res.error || 'Failed to open capture in SnapJor', res);
       return { content: [jsonText({ ok: true, captureId: cap.id, filePath: cap.filePath })] };
     }
   },
   {
-    name: 'snapflow_float_image',
+    name: 'snapjor_float_image',
     title: 'Float Image Always-On-Top',
-    description: 'Open a SnapFlow capture as a draggable, zoomable Always-On-Top floating reference window on the user screen.',
+    description: 'Open a SnapJor capture as a draggable, zoomable Always-On-Top floating reference window on the user screen.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -281,15 +281,15 @@ const TOOLS = [
     handler: async ({ captureId = 'latest' } = {}) => {
       const cap = resolveCapture(captureId);
       if (!cap) return errorResult(`Capture not found: ${captureId}`);
-      const res = await callSnapFlowBridge('/float-image', { body: { captureId: cap.id } });
+      const res = await callSnapJorBridge('/float-image', { body: { captureId: cap.id } });
       if (!res.ok) return errorResult(res.error || 'Failed to float image', res);
       return { content: [jsonText({ ok: true, pinWindowId: res.pinId, captureId: cap.id })] };
     }
   },
   {
-    name: 'snapflow_float_note',
+    name: 'snapjor_float_note',
     title: 'Float Sticky Note / Cheat Sheet on Screen',
-    description: 'Render a clean Always-On-Top floating note card / checklist / cheat sheet (supports Thai & English) and display it over the user desktop via SnapFlow.',
+    description: 'Render a clean Always-On-Top floating note card / checklist / cheat sheet (supports Thai & English) and display it over the user desktop via SnapJor.',
     inputSchema: {
       type: 'object',
       required: ['title', 'items'],
@@ -301,13 +301,13 @@ const TOOLS = [
         width: { type: 'integer', minimum: 300, maximum: 720, description: 'Card width in pixels (default: 420)' }
       }
     },
-    handler: async ({ title, items, footer = 'SnapFlow AI Note • Scroll to zoom • Esc to close', theme = 'blue', width = 420 } = {}) => {
+    handler: async ({ title, items, footer = 'SnapJor AI Note • Scroll to zoom • Esc to close', theme = 'blue', width = 420 } = {}) => {
       try {
         if (!title || !Array.isArray(items) || items.length === 0) {
           return errorResult('title and non-empty items array are required');
         }
         const rendered = await renderNoteCardPng({ title, items, footer, theme, width });
-        const res = await callSnapFlowBridge('/float-image', {
+        const res = await callSnapJorBridge('/float-image', {
           body: { dataUrl: rendered.dataUrl, width: rendered.width, height: rendered.height }
         });
         if (!res.ok) return errorResult(res.error || 'Failed to display floating note', res);
@@ -320,9 +320,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_annotate_capture',
+    name: 'snapjor_annotate_capture',
     title: 'Annotate Capture (Boxes, Arrows, Steps, Callouts, Highlights)',
-    description: 'Programmatically draw polished SnapFlow annotations (rect box, ellipse, highlight, arrow, numbered step badge, callout with pointer, text, or blur/redact) onto a capture! Ideal after an AI browser/desktop agent clicks a page and wants to highlight buttons/fields automatically. Supports pixel OR normalized 0..1 coordinates.',
+    description: 'Programmatically draw polished SnapJor annotations (rect box, ellipse, highlight, arrow, numbered step badge, callout with pointer, text, or blur/redact) onto a capture! Ideal after an AI browser/desktop agent clicks a page and wants to highlight buttons/fields automatically. Supports pixel OR normalized 0..1 coordinates.',
     inputSchema: {
       type: 'object',
       required: ['annotations'],
@@ -362,7 +362,7 @@ const TOOLS = [
           }
         },
         saveAsNew: { type: 'boolean', description: 'Save annotated image as a new History capture (default: true so original stays clean)' },
-        openInEditor: { type: 'boolean', description: 'Open annotated capture in SnapFlow Editor (default: true)' },
+        openInEditor: { type: 'boolean', description: 'Open annotated capture in SnapJor Editor (default: true)' },
         includeImage: { type: 'boolean', description: 'Return annotated PNG preview directly to AI (default: true)' }
       }
     },
@@ -371,7 +371,7 @@ const TOOLS = [
         const cap = resolveCapture(captureId);
         if (!cap) return errorResult(`Capture not found: ${captureId}`);
 
-        const tmpOut = path.join(os.tmpdir(), `snapflow_annotated_${Date.now()}.png`);
+        const tmpOut = path.join(os.tmpdir(), `snapjor_annotated_${Date.now()}.png`);
         const dims = await annotateImageFile(cap.filePath, tmpOut, annotations);
         const outBuf = fs.readFileSync(tmpOut);
         try { fs.unlinkSync(tmpOut); } catch { }
@@ -384,7 +384,7 @@ const TOOLS = [
           targetCapture = { ...cap, sizeBytes: outBuf.length, width: dims.width || cap.width, height: dims.height || cap.height };
         }
 
-        await callSnapFlowBridge('/refresh-history', {
+        await callSnapJorBridge('/refresh-history', {
           body: {
             selectCaptureId: openInEditor !== false ? targetCapture.id : null,
             focusWindow: openInEditor !== false,
@@ -414,9 +414,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_redact_capture',
+    name: 'snapjor_redact_capture',
     title: 'Redact Sensitive Regions on Capture',
-    description: 'Apply irreversible Solid Mask, Pixelate, or Blur redaction over sensitive areas (phones, emails, tokens, prices, IDs) on a SnapFlow capture. Coordinates can be pixel values OR normalized 0..1 ratios.',
+    description: 'Apply irreversible Solid Mask, Pixelate, or Blur redaction over sensitive areas (phones, emails, tokens, prices, IDs) on a SnapJor capture. Coordinates can be pixel values OR normalized 0..1 ratios.',
     inputSchema: {
       type: 'object',
       required: ['regions'],
@@ -442,7 +442,7 @@ const TOOLS = [
           }
         },
         saveAsNew: { type: 'boolean', description: 'Save redacted image as a new capture in History so original stays safe (default: true)' },
-        openInEditor: { type: 'boolean', description: 'Open the redacted capture in SnapFlow Editor (default: true)' },
+        openInEditor: { type: 'boolean', description: 'Open the redacted capture in SnapJor Editor (default: true)' },
         includeImage: { type: 'boolean', description: 'Return the redacted PNG preview to AI (default: true)' }
       }
     },
@@ -451,7 +451,7 @@ const TOOLS = [
         const cap = resolveCapture(captureId);
         if (!cap) return errorResult(`Capture not found: ${captureId}`);
 
-        const tmpOut = path.join(os.tmpdir(), `snapflow_redacted_${Date.now()}.png`);
+        const tmpOut = path.join(os.tmpdir(), `snapjor_redacted_${Date.now()}.png`);
         const dims = await redactImageFile(cap.filePath, tmpOut, regions);
         const outBuf = fs.readFileSync(tmpOut);
         try { fs.unlinkSync(tmpOut); } catch { }
@@ -464,7 +464,7 @@ const TOOLS = [
           targetCapture = { ...cap, sizeBytes: outBuf.length, width: dims.width || cap.width, height: dims.height || cap.height };
         }
 
-        await callSnapFlowBridge('/refresh-history', {
+        await callSnapJorBridge('/refresh-history', {
           body: {
             selectCaptureId: openInEditor !== false ? targetCapture.id : null,
             focusWindow: openInEditor !== false,
@@ -494,9 +494,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_export_sop_manual',
+    name: 'snapjor_export_sop_manual',
     title: 'Export SOP / Work Instruction Manual',
-    description: 'Generate a polished, ready-to-share SOP / Step-by-Step Manual in Standalone HTML (print-to-PDF ready with embedded images) and/or Markdown from SnapFlow captures.',
+    description: 'Generate a polished, ready-to-share SOP / Step-by-Step Manual in Standalone HTML (print-to-PDF ready with embedded images) and/or Markdown from SnapJor captures.',
     inputSchema: {
       type: 'object',
       required: ['title'],
@@ -505,7 +505,7 @@ const TOOLS = [
         subtitle: { type: 'string', description: 'Short overview/subtitle' },
         author: { type: 'string', description: 'Author name' },
         format: { type: 'string', enum: ['html', 'markdown', 'both'], description: 'Output format (default: both)' },
-        outputDir: { type: 'string', description: 'Destination folder (default: Desktop/SnapFlow-SOP)' },
+        outputDir: { type: 'string', description: 'Destination folder (default: Desktop/SnapJor-SOP)' },
         steps: {
           type: 'array',
           items: {
@@ -525,7 +525,7 @@ const TOOLS = [
     },
     handler: async (args = {}) => {
       try {
-        const defaultOut = path.join(os.homedir(), 'Desktop', 'SnapFlow-SOP');
+        const defaultOut = path.join(os.homedir(), 'Desktop', 'SnapJor-SOP');
         const result = exportSopManual({ outputDir: defaultOut, ...args });
         return { content: [jsonText({ ok: true, ...result })] };
       } catch (err) {
@@ -534,21 +534,21 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_create_github_issue',
+    name: 'snapjor_create_github_issue',
     title: 'Create GitHub Issue from Capture',
-    description: 'Format and open a structured Bug Report or Feature Request GitHub Issue linked to a SnapFlow capture using the local git credential (supports dryRun=true to preview before posting).',
+    description: 'Format and open a structured Bug Report or Feature Request GitHub Issue linked to a SnapJor capture using the local git credential (supports dryRun=true to preview before posting).',
     inputSchema: {
       type: 'object',
       required: ['title'],
       properties: {
-        repo: { type: 'string', description: 'Target GitHub repo owner/name (default: wiraphong-work/SnapFlow)' },
+        repo: { type: 'string', description: 'Target GitHub repo owner/name (default: wiraphong-work/SnapJor)' },
         title: { type: 'string', description: 'Issue title' },
         summary: { type: 'string', description: 'Problem summary' },
         stepsToReproduce: { type: 'array', items: { type: 'string' } },
         expectedBehavior: { type: 'string' },
         actualBehavior: { type: 'string' },
         labels: { type: 'array', items: { type: 'string' } },
-        captureId: { type: 'string', description: 'Related SnapFlow capture ID or "latest"' },
+        captureId: { type: 'string', description: 'Related SnapJor capture ID or "latest"' },
         dryRun: { type: 'boolean', description: 'Preview formatted issue without posting to GitHub (default: false)' }
       }
     },
@@ -562,7 +562,7 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_index_capture',
+    name: 'snapjor_index_capture',
     title: 'Index Capture into Screenshot Memory',
     description: 'Store searchable title, summary, OCR text, tags, and app name for a capture in local SQLite FTS5 memory. Can also run built-in Windows Native OCR automatically (autoOcr=true).',
     inputSchema: {
@@ -609,9 +609,9 @@ const TOOLS = [
     }
   },
   {
-    name: 'snapflow_search_memory',
+    name: 'snapjor_search_memory',
     title: 'Search Screenshot Memory',
-    description: 'Search indexed SnapFlow screenshots by Thai/English keywords, tags, date range, or pinned status using SQLite FTS5 + substring matching.',
+    description: 'Search indexed SnapJor screenshots by Thai/English keywords, tags, date range, or pinned status using SQLite FTS5 + substring matching.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -744,7 +744,7 @@ rl.on('line', (line) => {
     return;
   }
   handleRequest(parsed).catch((err) => {
-    process.stderr.write(`[snapflow-mcp] unhandled error: ${err?.stack || err}\n`);
+    process.stderr.write(`[snapjor-mcp] unhandled error: ${err?.stack || err}\n`);
   });
 });
 

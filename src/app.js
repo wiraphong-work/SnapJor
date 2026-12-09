@@ -1,15 +1,15 @@
 /**
  * ==========================================================
- * SNAPFLOW - APPLICATION CONTROLLER & UI COORDINATOR
+ * SNAPJOR - APPLICATION CONTROLLER & UI COORDINATOR
  * ==========================================================
  */
 
-class SnapFlowApp {
+class SnapJorApp {
   constructor() {
     this.canvas = document.getElementById('main-canvas');
     this.viewport = document.getElementById('canvas-viewport');
-    this.editor = new SnapFlowEditor(this.canvas, this.viewport);
-    this.capture = new SnapFlowCapture(this);
+    this.editor = new SnapJorEditor(this.canvas, this.viewport);
+    this.capture = new SnapJorCapture(this);
 
     // Captures tray history & multi-select
     this.shelfItems = [];
@@ -21,7 +21,7 @@ class SnapFlowApp {
     this.shortcutsConfig = null;
 
     // Image Combiner / Stitcher
-    this.combiner = new SnapFlowCombiner(this);
+    this.combiner = new SnapJorCombiner(this);
 
     this.init();
   }
@@ -37,6 +37,7 @@ class SnapFlowApp {
     this.setupShelfBatchEvents();
     this.setupHotkeySettingsEvents();
     this.setupModals();
+    this.setupImageContextMenu();
     this.loadShortcutsConfig();
     this.applyDefaultTool();
 
@@ -55,35 +56,35 @@ class SnapFlowApp {
     };
 
     // Listen for Desktop Snip completion from IPC
-    if (window.snapflowAPI && window.snapflowAPI.onSnipCompleted) {
-      window.snapflowAPI.onSnipCompleted((dataUrl) => {
+    if (window.snapjorAPI && window.snapjorAPI.onSnipCompleted) {
+      window.snapjorAPI.onSnipCompleted((dataUrl) => {
         this.onNewCapture(dataUrl);
         this.showToast('📸 แคปเจอร์พื้นที่หน้าจอสำเร็จ! (คัดลอกลงคลิปบอร์ดแล้ว)');
       });
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onSnipCancelled) {
-      window.snapflowAPI.onSnipCancelled(() => {
+    if (window.snapjorAPI && window.snapjorAPI.onSnipCancelled) {
+      window.snapjorAPI.onSnipCancelled(() => {
         this.showToast('ยกเลิกการจับภาพ');
       });
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onOpenCombiner) {
-      window.snapflowAPI.onOpenCombiner(() => {
+    if (window.snapjorAPI && window.snapjorAPI.onOpenCombiner) {
+      window.snapjorAPI.onOpenCombiner(() => {
         if (this.combiner) this.combiner.open();
       });
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onTriggerStartRecording) {
-      window.snapflowAPI.onTriggerStartRecording(() => {
+    if (window.snapjorAPI && window.snapjorAPI.onTriggerStartRecording) {
+      window.snapjorAPI.onTriggerStartRecording(() => {
         if (this.capture && (!this.capture.mediaRecorder || this.capture.mediaRecorder.state === 'inactive')) {
           this.capture.startRecording();
         }
       });
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onMcpHistoryUpdated) {
-      window.snapflowAPI.onMcpHistoryUpdated(async (payload) => {
+    if (window.snapjorAPI && window.snapjorAPI.onMcpHistoryUpdated) {
+      window.snapjorAPI.onMcpHistoryUpdated(async (payload) => {
         const prevActiveId = this.activeShelfId;
         await this.reloadCapturesHistorySilent(payload && payload.selectCaptureId ? payload.selectCaptureId : prevActiveId);
         if (payload && payload.toast) {
@@ -108,18 +109,18 @@ class SnapFlowApp {
     const maxBtn = document.getElementById('btn-win-max');
     const closeBtn = document.getElementById('btn-win-close');
 
-    if (window.snapflowAPI) {
-      if (minBtn) minBtn.onclick = () => window.snapflowAPI.minimize();
-      if (maxBtn) maxBtn.onclick = () => window.snapflowAPI.maximize();
-      if (closeBtn) closeBtn.onclick = () => window.snapflowAPI.close();
+    if (window.snapjorAPI) {
+      if (minBtn) minBtn.onclick = () => window.snapjorAPI.minimize();
+      if (maxBtn) maxBtn.onclick = () => window.snapjorAPI.maximize();
+      if (closeBtn) closeBtn.onclick = () => window.snapjorAPI.close();
     }
 
     const btnReportIssue = document.getElementById('btn-report-issue');
     if (btnReportIssue) {
       btnReportIssue.onclick = async () => {
-        const issueUrl = 'https://github.com/wiraphong-work/SnapFlow/issues/new';
-        if (window.snapflowAPI && window.snapflowAPI.openExternalUrl) {
-          await window.snapflowAPI.openExternalUrl(issueUrl);
+        const issueUrl = 'https://github.com/wiraphong-work/SnapJor/issues/new';
+        if (window.snapjorAPI && window.snapjorAPI.openExternalUrl) {
+          await window.snapjorAPI.openExternalUrl(issueUrl);
         } else {
           window.open(issueUrl, '_blank');
         }
@@ -129,20 +130,20 @@ class SnapFlowApp {
 
   async setupAutoStart() {
     const chkAutoStart = document.getElementById('chk-autostart');
-    if (!chkAutoStart || !window.snapflowAPI || !window.snapflowAPI.getAutoStartStatus) return;
+    if (!chkAutoStart || !window.snapjorAPI || !window.snapjorAPI.getAutoStartStatus) return;
 
     try {
-      const isAuto = await window.snapflowAPI.getAutoStartStatus();
+      const isAuto = await window.snapjorAPI.getAutoStartStatus();
       chkAutoStart.checked = !!isAuto;
 
       chkAutoStart.onchange = async () => {
-        const enabled = await window.snapflowAPI.setAutoStart(chkAutoStart.checked);
+        const enabled = await window.snapjorAPI.setAutoStart(chkAutoStart.checked);
         chkAutoStart.checked = !!enabled;
         this.showToast(enabled ? '🚀 ตั้งค่าเปิดพร้อม Windows อัตโนมัติแล้ว' : 'ปิดการเปิดพร้อม Windows แล้ว');
       };
 
-      if (window.snapflowAPI.onAutoStartChanged) {
-        window.snapflowAPI.onAutoStartChanged((enabled) => {
+      if (window.snapjorAPI.onAutoStartChanged) {
+        window.snapjorAPI.onAutoStartChanged((enabled) => {
           chkAutoStart.checked = !!enabled;
         });
       }
@@ -153,23 +154,23 @@ class SnapFlowApp {
 
   async setupOneClickWidgetToggle() {
     const chkWidget = document.getElementById('chk-oneclick-widget');
-    if (!chkWidget || !window.snapflowAPI || !window.snapflowAPI.getWidgetConfig) return;
+    if (!chkWidget || !window.snapjorAPI || !window.snapjorAPI.getWidgetConfig) return;
 
     try {
-      const cfg = await window.snapflowAPI.getWidgetConfig();
+      const cfg = await window.snapjorAPI.getWidgetConfig();
       chkWidget.checked = cfg ? !!cfg.enabled : true;
 
       chkWidget.onchange = async () => {
-        const updated = await window.snapflowAPI.setWidgetEnabled(chkWidget.checked);
+        const updated = await window.snapjorAPI.setWidgetEnabled(chkWidget.checked);
         chkWidget.checked = updated ? !!updated.enabled : chkWidget.checked;
-        const t = window.SnapFlowI18n ? window.SnapFlowI18n.t : null;
+        const t = window.SnapJorI18n ? window.SnapJorI18n.t : null;
         this.showToast(chkWidget.checked
           ? (t ? t('dyn.quickBarOn') : '📌 เปิดแสดงแถบเมนูด่วนขอบจอ (Quick Bar) แล้ว')
           : (t ? t('dyn.quickBarOff') : 'ซ่อนแถบเมนูด่วนขอบจอแล้ว'));
       };
 
-      if (window.snapflowAPI.onWidgetStatusChanged) {
-        window.snapflowAPI.onWidgetStatusChanged((enabled) => {
+      if (window.snapjorAPI.onWidgetStatusChanged) {
+        window.snapjorAPI.onWidgetStatusChanged((enabled) => {
           chkWidget.checked = !!enabled;
         });
       }
@@ -179,15 +180,15 @@ class SnapFlowApp {
   }
 
   async setupLanguageSwitcher() {
-    const i18n = window.SnapFlowI18n;
+    const i18n = window.SnapJorI18n;
     if (!i18n) return;
 
     const btn = document.getElementById('btn-lang-toggle');
     let lang = i18n.getLang();
 
-    if (window.snapflowAPI && window.snapflowAPI.getLanguage) {
+    if (window.snapjorAPI && window.snapjorAPI.getLanguage) {
       try {
-        const saved = await window.snapflowAPI.getLanguage();
+        const saved = await window.snapjorAPI.getLanguage();
         if (saved === 'th' || saved === 'en') lang = saved;
       } catch (_) {}
     }
@@ -202,16 +203,16 @@ class SnapFlowApp {
       btn.onclick = async () => {
         const next = i18n.getLang() === 'th' ? 'en' : 'th';
         i18n.setLang(next);
-        if (window.snapflowAPI && window.snapflowAPI.setLanguage) {
-          await window.snapflowAPI.setLanguage(next).catch(() => {});
+        if (window.snapjorAPI && window.snapjorAPI.setLanguage) {
+          await window.snapjorAPI.setLanguage(next).catch(() => {});
         }
         refreshDynamicViews();
         this.showToast(i18n.t('dyn.langSwitched'));
       };
     }
 
-    if (window.snapflowAPI && window.snapflowAPI.onLanguageChanged) {
-      window.snapflowAPI.onLanguageChanged((newLang) => {
+    if (window.snapjorAPI && window.snapjorAPI.onLanguageChanged) {
+      window.snapjorAPI.onLanguageChanged((newLang) => {
         if (newLang && newLang !== i18n.getLang()) {
           i18n.setLang(newLang);
           refreshDynamicViews();
@@ -396,7 +397,7 @@ class SnapFlowApp {
       btnPinImage.onclick = () => this.pinCurrentImageToScreen();
     }
 
-    // Copy to Clipboard (SnapFlow Core Feature)
+    // Copy to Clipboard (SnapJor Core Feature)
     document.getElementById('btn-copy-clipboard').onclick = () => {
       this.copyImageToClipboard();
     };
@@ -480,11 +481,11 @@ class SnapFlowApp {
         const currentColor = this.editor.color || '#FF334B';
         const currentFontSize = this.editor.fontSize || 26;
 
-        localStorage.setItem('snapflow_default_tool', currentTool);
-        localStorage.setItem('snapflow_default_size', currentSize);
-        localStorage.setItem('snapflow_default_color', currentColor);
-        localStorage.setItem('snapflow_default_fontsize', currentFontSize);
-        localStorage.setItem(`snapflow_tool_size_${currentTool}`, currentSize);
+        localStorage.setItem('snapjor_default_tool', currentTool);
+        localStorage.setItem('snapjor_default_size', currentSize);
+        localStorage.setItem('snapjor_default_color', currentColor);
+        localStorage.setItem('snapjor_default_fontsize', currentFontSize);
+        localStorage.setItem(`snapjor_tool_size_${currentTool}`, currentSize);
 
         this.updateDefaultToolUI();
 
@@ -511,8 +512,8 @@ class SnapFlowApp {
   }
 
   updateDefaultToolUI() {
-    const defaultTool = localStorage.getItem('snapflow_default_tool') || 'step';
-    const defaultSize = localStorage.getItem('snapflow_default_size') || '4';
+    const defaultTool = localStorage.getItem('snapjor_default_tool') || 'step';
+    const defaultSize = localStorage.getItem('snapjor_default_size') || '4';
     const badge = document.getElementById('badge-default-tool');
     if (badge) {
       const toolShortNames = {
@@ -535,18 +536,18 @@ class SnapFlowApp {
   }
 
   applyDefaultTool() {
-    const defaultTool = localStorage.getItem('snapflow_default_tool') || 'step';
-    const defaultSize = parseInt(localStorage.getItem('snapflow_default_size'), 10) || 4;
-    const defaultColor = localStorage.getItem('snapflow_default_color');
+    const defaultTool = localStorage.getItem('snapjor_default_tool') || 'step';
+    const defaultSize = parseInt(localStorage.getItem('snapjor_default_size'), 10) || 4;
+    const defaultColor = localStorage.getItem('snapjor_default_color');
     // One-time migration from old oversized 26px factory default to sleek 18px default
-    if (!localStorage.getItem('snapflow_fs_v123_migrated')) {
-      const savedFs = localStorage.getItem('snapflow_default_fontsize');
+    if (!localStorage.getItem('snapjor_fs_v123_migrated')) {
+      const savedFs = localStorage.getItem('snapjor_default_fontsize');
       if (!savedFs || savedFs === '26') {
-        localStorage.setItem('snapflow_default_fontsize', '18');
+        localStorage.setItem('snapjor_default_fontsize', '18');
       }
-      localStorage.setItem('snapflow_fs_v123_migrated', '1');
+      localStorage.setItem('snapjor_fs_v123_migrated', '1');
     }
-    const defaultFontSize = parseInt(localStorage.getItem('snapflow_default_fontsize'), 10) || 18;
+    const defaultFontSize = parseInt(localStorage.getItem('snapjor_default_fontsize'), 10) || 18;
 
     if (defaultSize) {
       this.editor.strokeWidth = defaultSize;
@@ -660,11 +661,11 @@ class SnapFlowApp {
       const val = parseInt(e.target.value, 10);
       this.editor.strokeWidth = val;
       strokeValLabel.textContent = `${val}px`;
-      localStorage.setItem(`snapflow_tool_size_${this.editor.activeTool}`, val);
+      localStorage.setItem(`snapjor_tool_size_${this.editor.activeTool}`, val);
 
-      const defaultTool = localStorage.getItem('snapflow_default_tool') || 'step';
+      const defaultTool = localStorage.getItem('snapjor_default_tool') || 'step';
       if (this.editor.activeTool === defaultTool) {
-        localStorage.setItem('snapflow_default_size', val);
+        localStorage.setItem('snapjor_default_size', val);
         this.updateDefaultToolUI();
       }
 
@@ -973,9 +974,9 @@ class SnapFlowApp {
 
   async onImageMerged(combinedDataUrl, toastMessage = '✨ รวมภาพเรียบร้อยแล้ว!') {
     let record = null;
-    if (window.snapflowAPI && window.snapflowAPI.saveCaptureToHistory) {
+    if (window.snapjorAPI && window.snapjorAPI.saveCaptureToHistory) {
       try {
-        record = await window.snapflowAPI.saveCaptureToHistory(combinedDataUrl);
+        record = await window.snapjorAPI.saveCaptureToHistory(combinedDataUrl);
       } catch (err) {
         console.warn('Error saving merged image:', err);
       }
@@ -1212,15 +1213,15 @@ class SnapFlowApp {
       saveVid.onclick = async () => {
         if (!this.capture.recordedVideoBlob) return;
         const arrayBuf = await this.capture.recordedVideoBlob.arrayBuffer();
-        const defaultName = `SnapFlow-Record-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
+        const defaultName = `SnapJor-Record-${new Date().toISOString().replace(/[:.]/g, '-')}.webm`;
 
-        if (window.snapflowAPI && window.snapflowAPI.saveFileDialog) {
-          const res = await window.snapflowAPI.saveFileDialog({
+        if (window.snapjorAPI && window.snapjorAPI.saveFileDialog) {
+          const res = await window.snapjorAPI.saveFileDialog({
             defaultName,
             filters: [{ name: 'WebM Video', extensions: ['webm'] }]
           });
           if (!res.canceled && res.filePath) {
-            await window.snapflowAPI.writeFile({
+            await window.snapjorAPI.writeFile({
               filePath: res.filePath,
               bufferArray: new Uint8Array(arrayBuf)
             });
@@ -1245,7 +1246,7 @@ class SnapFlowApp {
     const num = Math.max(8, Math.min(250, parseInt(size, 10) || 26));
     this.editor.fontSize = num;
     try {
-      localStorage.setItem('snapflow_default_fontsize', num);
+      localStorage.setItem('snapjor_default_fontsize', num);
     } catch (_) { }
 
     const input = document.getElementById('input-font-size');
@@ -1347,8 +1348,8 @@ class SnapFlowApp {
       const shelfImg = document.querySelector(`.shelf-item[data-id="${item.id}"] img`);
       if (shelfImg) shelfImg.src = previewDataUrl;
 
-      if (window.snapflowAPI && window.snapflowAPI.updateCaptureInHistory) {
-        window.snapflowAPI.updateCaptureInHistory({
+      if (window.snapjorAPI && window.snapjorAPI.updateCaptureInHistory) {
+        window.snapjorAPI.updateCaptureInHistory({
           id: item.id,
           dataUrl: previewDataUrl
         }).catch(err => console.warn('Update capture error:', err));
@@ -1420,9 +1421,9 @@ class SnapFlowApp {
     let newPinned = !item.pinned;
     let newPinnedAt = newPinned ? Date.now() : null;
 
-    if (window.snapflowAPI && window.snapflowAPI.togglePinCaptureInHistory) {
+    if (window.snapjorAPI && window.snapjorAPI.togglePinCaptureInHistory) {
       try {
-        const res = await window.snapflowAPI.togglePinCaptureInHistory(id);
+        const res = await window.snapjorAPI.togglePinCaptureInHistory(id);
         if (res && res.success) {
           newPinned = !!res.pinned;
           newPinnedAt = res.pinnedAt || null;
@@ -1443,16 +1444,16 @@ class SnapFlowApp {
       if (list) list.scrollTo({ left: 0, behavior: 'smooth' });
     }
 
-    const t = window.SnapFlowI18n ? window.SnapFlowI18n.t : null;
+    const t = window.SnapJorI18n ? window.SnapJorI18n.t : null;
     this.showToast(newPinned
       ? (t ? t('dyn.pinnedToast') : '📌 ปักหมุดภาพให้อยู่อันแรกของ History แล้ว!')
       : (t ? t('dyn.unpinnedToast') : 'ยกเลิกปักหมุดภาพแล้ว'));
   }
 
   async loadCapturesHistory() {
-    if (window.snapflowAPI && window.snapflowAPI.getCapturesHistory) {
+    if (window.snapjorAPI && window.snapjorAPI.getCapturesHistory) {
       try {
-        const items = await window.snapflowAPI.getCapturesHistory();
+        const items = await window.snapjorAPI.getCapturesHistory();
         this.shelfItems = (items || []).map(i => ({
           ...i,
           pinned: !!i.pinned,
@@ -1473,10 +1474,10 @@ class SnapFlowApp {
   }
 
   async reloadCapturesHistorySilent(targetId = null) {
-    if (!window.snapflowAPI || !window.snapflowAPI.getCapturesHistory) return;
+    if (!window.snapjorAPI || !window.snapjorAPI.getCapturesHistory) return;
     try {
       const prevMap = new Map(this.shelfItems.map(i => [i.id, i]));
-      const items = await window.snapflowAPI.getCapturesHistory();
+      const items = await window.snapjorAPI.getCapturesHistory();
       this.shelfItems = (items || []).map(i => {
         const old = prevMap.get(i.id);
         return {
@@ -1507,9 +1508,9 @@ class SnapFlowApp {
     this.saveActiveShelfItemState();
 
     let record = null;
-    if (window.snapflowAPI && window.snapflowAPI.saveCaptureToHistory) {
+    if (window.snapjorAPI && window.snapjorAPI.saveCaptureToHistory) {
       try {
-        record = await window.snapflowAPI.saveCaptureToHistory(dataUrl);
+        record = await window.snapjorAPI.saveCaptureToHistory(dataUrl);
       } catch (err) {
         console.warn('Error saving to history disk:', err);
       }
@@ -1566,7 +1567,7 @@ class SnapFlowApp {
 
     const MAX_SHELF_ITEMS = 30;
     const totalCount = this.shelfItems.length;
-    const t = window.SnapFlowI18n ? window.SnapFlowI18n.t : null;
+    const t = window.SnapJorI18n ? window.SnapJorI18n.t : null;
     if (totalLibBadge) totalLibBadge.textContent = totalCount;
     if (countBadge) {
       countBadge.textContent = totalCount > MAX_SHELF_ITEMS
@@ -1754,6 +1755,13 @@ class SnapFlowApp {
         };
       }
 
+      // Right-click context menu on shelf thumbnail (Issue #6: quick Copy/Pin/Save/Float/Delete)
+      div.oncontextmenu = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.showHistoryItemContextMenu(e.clientX, e.clientY, item, false);
+      };
+
       list.appendChild(div);
     });
 
@@ -1891,7 +1899,7 @@ class SnapFlowApp {
       return true;
     });
 
-    const t = window.SnapFlowI18n ? window.SnapFlowI18n.t : null;
+    const t = window.SnapJorI18n ? window.SnapJorI18n.t : null;
     if (countEl) {
       countEl.textContent = t
         ? t('dyn.libShowing', { shown: filtered.length, total: this.shelfItems.length })
@@ -1972,6 +1980,13 @@ class SnapFlowApp {
         };
       }
 
+      // Right-click context menu on library card (Issue #6)
+      card.oncontextmenu = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.showHistoryItemContextMenu(e.clientX, e.clientY, item, true);
+      };
+
       grid.appendChild(card);
     });
   }
@@ -2031,8 +2046,8 @@ class SnapFlowApp {
     if (!confirm(`คุณต้องการลบภาพที่เลือกไว้ ${count} ภาพออกจากประวัติใช่หรือไม่?`)) return;
 
     const idsToDelete = Array.from(this.selectedShelfIds);
-    if (window.snapflowAPI && window.snapflowAPI.deleteCaptureFromHistory) {
-      await window.snapflowAPI.deleteCaptureFromHistory(idsToDelete);
+    if (window.snapjorAPI && window.snapjorAPI.deleteCaptureFromHistory) {
+      await window.snapjorAPI.deleteCaptureFromHistory(idsToDelete);
     }
 
     const activeWasDeleted = this.activeShelfId && this.selectedShelfIds.has(this.activeShelfId);
@@ -2090,8 +2105,8 @@ class SnapFlowApp {
   }
 
   async deleteCaptureItem(id) {
-    if (window.snapflowAPI && window.snapflowAPI.deleteCaptureFromHistory) {
-      await window.snapflowAPI.deleteCaptureFromHistory(id);
+    if (window.snapjorAPI && window.snapjorAPI.deleteCaptureFromHistory) {
+      await window.snapjorAPI.deleteCaptureFromHistory(id);
     }
     const idx = this.shelfItems.findIndex(i => i.id === id);
     if (idx !== -1) {
@@ -2120,8 +2135,8 @@ class SnapFlowApp {
     if (this.shelfItems.length === 0) return;
     if (!confirm('คุณต้องการลบประวัติภาพที่เคยแคปทั้งหมดใช่หรือไม่?')) return;
 
-    if (window.snapflowAPI && window.snapflowAPI.clearCapturesHistory) {
-      await window.snapflowAPI.clearCapturesHistory();
+    if (window.snapjorAPI && window.snapjorAPI.clearCapturesHistory) {
+      await window.snapjorAPI.clearCapturesHistory();
     }
     this.shelfItems = [];
     this.activeShelfId = null;
@@ -2136,9 +2151,9 @@ class SnapFlowApp {
   }
 
   async saveSpecificImageToFile(dataUrl) {
-    const defaultName = `SnapFlow-Capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
-    if (window.snapflowAPI && window.snapflowAPI.saveFileDialog) {
-      const res = await window.snapflowAPI.saveFileDialog({
+    const defaultName = `SnapJor-Capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    if (window.snapjorAPI && window.snapjorAPI.saveFileDialog) {
+      const res = await window.snapjorAPI.saveFileDialog({
         defaultName,
         filters: [
           { name: 'PNG Image', extensions: ['png'] },
@@ -2147,7 +2162,7 @@ class SnapFlowApp {
         ]
       });
       if (!res.canceled && res.filePath) {
-        await window.snapflowAPI.writeFile({ filePath: res.filePath, dataUrl });
+        await window.snapjorAPI.writeFile({ filePath: res.filePath, dataUrl });
         this.showToast('บันทึกรูปภาพเรียบร้อยแล้ว!');
       }
     } else {
@@ -2161,7 +2176,7 @@ class SnapFlowApp {
 
   // PIN IMAGE TO SCREEN (Always-On-Top Floating Window — Issue #5)
   async pinImageDataUrl(dataUrl, width = null, height = null) {
-    if (!dataUrl || !window.snapflowAPI || !window.snapflowAPI.pinImage) return;
+    if (!dataUrl || !window.snapjorAPI || !window.snapjorAPI.pinImage) return;
     let w = width;
     let h = height;
     if (!w || !h) {
@@ -2172,9 +2187,9 @@ class SnapFlowApp {
         im.src = dataUrl;
       });
     }
-    const res = await window.snapflowAPI.pinImage({ dataUrl, width: w || 480, height: h || 320 });
+    const res = await window.snapjorAPI.pinImage({ dataUrl, width: w || 480, height: h || 320 });
     if (res && res.success) {
-      const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+      const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
       this.showToast(isEn ? '📌 Image pinned on top! (Scroll to zoom • Esc to close)' : '📌 ปักหมุดภาพลอยบนหน้าจอแล้ว! (ลากข้ามจอได้ • Scroll ซูม • Esc ปิด)');
     }
   }
@@ -2188,7 +2203,173 @@ class SnapFlowApp {
     await this.pinImageDataUrl(dataUrl, this.editor.canvas.width, this.editor.canvas.height);
   }
 
-  // 9. COPY IMAGE TO CLIPBOARD (Instant SnapFlow Workflow)
+  // 8.5 RIGHT-CLICK CONTEXT MENU FOR CANVAS & HISTORY THUMBNAILS (Issue #6)
+  setupImageContextMenu() {
+    this._ctxMenuEl = document.getElementById('image-context-menu');
+    if (!this._ctxMenuEl) return;
+
+    const hide = () => this.hideImageContextMenu();
+
+    document.addEventListener('pointerdown', (e) => {
+      if (this._ctxMenuEl && this._ctxMenuEl.style.display !== 'none' && !this._ctxMenuEl.contains(e.target)) {
+        hide();
+      }
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this._ctxMenuEl && this._ctxMenuEl.style.display !== 'none') {
+        hide();
+      }
+    }, true);
+    window.addEventListener('blur', hide);
+    window.addEventListener('resize', hide);
+
+    if (this.viewport) {
+      this.viewport.addEventListener('contextmenu', (e) => {
+        if (!this.editor || !this.editor.bgImage) return;
+        // Let native text selection context menu work while editing text inside Callout/Text box
+        if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
+        e.preventDefault();
+        const i18n = window.SnapJorI18n;
+        const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+        const canUndo = !!(this.editor && Array.isArray(this.editor.history) && this.editor.history.length > 0);
+        this.showImageContextMenu(e.clientX, e.clientY, [
+          { label: tr('ctx.copy', '📋 คัดลอกรูปภาพ'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard() },
+          { label: tr('ctx.save', '💾 บันทึกรูปภาพ'), kbd: 'Ctrl+S', onClick: () => this.saveImageToFile() },
+          { label: tr('ctx.float', '🪟 ลอยหน้าจอ'), kbd: 'Ctrl+P', onClick: () => this.pinCurrentImageToScreen() },
+          { separator: true },
+          { label: tr('ctx.undo', '↩️ ย้อนกลับ'), kbd: 'Ctrl+Z', disabled: !canUndo, onClick: () => this.editor.undo() }
+        ]);
+      });
+    }
+  }
+
+  hideImageContextMenu() {
+    if (this._ctxMenuEl) {
+      this._ctxMenuEl.style.display = 'none';
+      this._ctxMenuEl.innerHTML = '';
+    }
+  }
+
+  showImageContextMenu(clientX, clientY, entries) {
+    const menu = this._ctxMenuEl || document.getElementById('image-context-menu');
+    if (!menu || !Array.isArray(entries) || entries.length === 0) return;
+
+    menu.innerHTML = '';
+    entries.forEach((entry) => {
+      if (entry.separator) {
+        const sep = document.createElement('div');
+        sep.className = 'ctx-menu-sep';
+        menu.appendChild(sep);
+        return;
+      }
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'ctx-menu-item' + (entry.variant ? ` ${entry.variant}` : '');
+      btn.disabled = !!entry.disabled;
+
+      const lbl = document.createElement('span');
+      lbl.textContent = entry.label;
+      btn.appendChild(lbl);
+
+      if (entry.kbd) {
+        const kbd = document.createElement('span');
+        kbd.className = 'ctx-menu-kbd';
+        kbd.textContent = entry.kbd;
+        btn.appendChild(kbd);
+      }
+
+      btn.onclick = () => {
+        this.hideImageContextMenu();
+        if (typeof entry.onClick === 'function') {
+          entry.onClick();
+        }
+      };
+      menu.appendChild(btn);
+    });
+
+    menu.style.visibility = 'hidden';
+    menu.style.display = 'flex';
+    const rect = menu.getBoundingClientRect();
+    const pad = 10;
+    const left = Math.max(pad, Math.min(clientX, window.innerWidth - rect.width - pad));
+    const top = Math.max(pad, Math.min(clientY, window.innerHeight - rect.height - pad));
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+    menu.style.visibility = 'visible';
+  }
+
+  showHistoryItemContextMenu(clientX, clientY, item, fromLibraryModal = false) {
+    if (!item) return;
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    const isPinned = !!item.pinned;
+    this.showImageContextMenu(clientX, clientY, [
+      {
+        label: tr('ctx.copyThis', '📋 คัดลอกรูปนี้ทันที'),
+        variant: 'primary',
+        onClick: () => {
+          if (this.activeShelfId === item.id && this.editor && this.editor.bgImage) {
+            this.copyImageToClipboard();
+          } else {
+            this.copySpecificImageToClipboard(item.dataUrl);
+          }
+        }
+      },
+      {
+        label: tr('ctx.openEditor', '🖼️ เปิดใน Editor'),
+        onClick: () => {
+          if (this.activeShelfId !== item.id) {
+            this.saveActiveShelfItemState();
+            this.loadShelfItemIntoEditor(item);
+          }
+          if (fromLibraryModal) {
+            const modal = document.getElementById('modal-history-library');
+            if (modal) modal.style.display = 'none';
+          }
+        }
+      },
+      {
+        label: isPinned ? tr('ctx.unpin', '📌 เลิกปักหมุด') : tr('ctx.pin', '📌 ปักหมุดไว้อันแรก'),
+        onClick: () => this.togglePinCaptureItem(item.id)
+      },
+      {
+        label: tr('ctx.save', '💾 บันทึกรูปภาพ'),
+        onClick: () => this.saveSpecificImageToFile(item.dataUrl)
+      },
+      {
+        label: tr('ctx.float', '🪟 ลอยหน้าจอ'),
+        onClick: () => this.pinImageDataUrl(item.dataUrl)
+      },
+      { separator: true },
+      {
+        label: tr('ctx.delete', '🗑️ ลบรูปนี้'),
+        variant: 'danger',
+        onClick: () => this.deleteCaptureItem(item.id)
+      }
+    ]);
+  }
+
+  async copySpecificImageToClipboard(dataUrl) {
+    if (!dataUrl) return;
+    if (window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
+      const res = await window.snapjorAPI.copyImageToClipboard(dataUrl);
+      if (res && res.success) {
+        this.showToast('📋 คัดลอกรูปลง Clipboard แล้ว! (พร้อมกด Ctrl+V ในแอปอื่น)');
+      } else {
+        this.showToast('เกิดข้อผิดพลาดในการคัดลอก: ' + (res ? res.error : 'unknown'));
+      }
+    } else {
+      try {
+        const blob = await (await fetch(dataUrl)).blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        this.showToast('📋 คัดลอกรูปลง Clipboard แล้ว!');
+      } catch (err) {
+        this.showToast('คัดลอกไม่สำเร็จ: ' + err.message);
+      }
+    }
+  }
+
+  // 9. COPY IMAGE TO CLIPBOARD (Instant SnapJor Workflow)
   async copyImageToClipboard() {
     if (!this.editor.bgImage) {
       this.showToast('ยังไม่มีภาพใน Canvas ให้คัดลอก');
@@ -2197,8 +2378,8 @@ class SnapFlowApp {
 
     const dataUrl = this.editor.exportToDataURL('image/png');
 
-    if (window.snapflowAPI && window.snapflowAPI.copyImageToClipboard) {
-      const res = await window.snapflowAPI.copyImageToClipboard(dataUrl);
+    if (window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
+      const res = await window.snapjorAPI.copyImageToClipboard(dataUrl);
       if (res && res.success) {
         this.showToast('📋 คัดลอกรูปลง Clipboard แล้ว! (พร้อมกด Ctrl+V ในแอปอื่น)');
       } else {
@@ -2226,10 +2407,10 @@ class SnapFlowApp {
     }
 
     const dataUrl = this.editor.exportToDataURL('image/png');
-    const defaultName = `SnapFlow-Capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    const defaultName = `SnapJor-Capture-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
 
-    if (window.snapflowAPI && window.snapflowAPI.saveFileDialog) {
-      const res = await window.snapflowAPI.saveFileDialog({
+    if (window.snapjorAPI && window.snapjorAPI.saveFileDialog) {
+      const res = await window.snapjorAPI.saveFileDialog({
         defaultName,
         filters: [
           { name: 'PNG Image', extensions: ['png'] },
@@ -2239,7 +2420,7 @@ class SnapFlowApp {
       });
 
       if (!res.canceled && res.filePath) {
-        await window.snapflowAPI.writeFile({
+        await window.snapjorAPI.writeFile({
           filePath: res.filePath,
           dataUrl: dataUrl
         });
@@ -2257,9 +2438,9 @@ class SnapFlowApp {
 
   // 11. HOTKEY SHORTCUTS SETTINGS & CONFIGURATION
   async loadShortcutsConfig() {
-    if (window.snapflowAPI && window.snapflowAPI.getShortcutsConfig) {
+    if (window.snapjorAPI && window.snapjorAPI.getShortcutsConfig) {
       try {
-        this.shortcutsConfig = await window.snapflowAPI.getShortcutsConfig();
+        this.shortcutsConfig = await window.snapjorAPI.getShortcutsConfig();
         this.updateShortcutsTitlebarBadge();
       } catch (err) {
         console.warn('Error loading shortcuts config:', err);
@@ -2445,8 +2626,8 @@ class SnapFlowApp {
           openCombiner: combinerVal
         };
 
-        if (window.snapflowAPI && window.snapflowAPI.setShortcutsConfig) {
-          const res = await window.snapflowAPI.setShortcutsConfig(newConfig);
+        if (window.snapjorAPI && window.snapjorAPI.setShortcutsConfig) {
+          const res = await window.snapjorAPI.setShortcutsConfig(newConfig);
           if (res && res.success) {
             this.shortcutsConfig = res.config;
             this.updateShortcutsTitlebarBadge();
@@ -2464,8 +2645,8 @@ class SnapFlowApp {
     if (btnReset) {
       btnReset.onclick = async () => {
         if (!confirm('คุณต้องการรีเซ็ตคีย์ลัดทั้งหมดกลับเป็นค่าเริ่มต้นใช่หรือไม่?')) return;
-        if (window.snapflowAPI && window.snapflowAPI.resetShortcutsConfig) {
-          const res = await window.snapflowAPI.resetShortcutsConfig();
+        if (window.snapjorAPI && window.snapjorAPI.resetShortcutsConfig) {
+          const res = await window.snapjorAPI.resetShortcutsConfig();
           if (res && res.config) {
             this.shortcutsConfig = res.config;
             const cap = res.config.capture || res.config.captureScreen;
@@ -2505,7 +2686,7 @@ class SnapFlowApp {
     const wnSub = document.getElementById('whats-new-sub');
     const wnList = document.getElementById('whats-new-list');
 
-    if (!window.snapflowAPI || !window.snapflowAPI.getUpdateSettings) return;
+    if (!window.snapjorAPI || !window.snapjorAPI.getUpdateSettings) return;
 
     let pendingUpdatePayload = null;
     let currentVersionStr = '1.2.5';
@@ -2514,7 +2695,7 @@ class SnapFlowApp {
     const markWhatsNewSeen = () => {
       try {
         if (currentVersionStr) {
-          localStorage.setItem('snapflow_last_seen_version', currentVersionStr);
+          localStorage.setItem('snapjor_last_seen_version', currentVersionStr);
         }
       } catch (_) {}
     };
@@ -2527,7 +2708,7 @@ class SnapFlowApp {
 
     const openWhatsNewModal = (info = null, postUpdateMeta = null) => {
       if (!wnModal) return;
-      const i18n = window.SnapFlowI18n;
+      const i18n = window.SnapJorI18n;
       const t = (k, vars, fb) => (i18n && i18n.t ? i18n.t(k, vars) : fb);
       const data = info || localReleaseInfo;
       const ver = (postUpdateMeta && postUpdateMeta.toVersion) || data.currentVersion || currentVersionStr || '1.2.5';
@@ -2542,9 +2723,9 @@ class SnapFlowApp {
             ? `⏪ v${fromVer} → v${ver}`
             : `✅ v${fromVer} → v${ver}`;
         } else if (postUpdateMeta) {
-          wnVerPill.textContent = `✅ SnapFlow v${ver}`;
+          wnVerPill.textContent = `✅ SnapJor v${ver}`;
         } else {
-          wnVerPill.textContent = `✨ SnapFlow v${ver}`;
+          wnVerPill.textContent = `✨ SnapJor v${ver}`;
         }
       }
       if (wnDate) wnDate.textContent = relDate ? `📅 ${relDate}` : '';
@@ -2571,7 +2752,7 @@ class SnapFlowApp {
           wnList.innerHTML = `
             <div class="whats-new-item">
               <div class="whats-new-item-icon">✨</div>
-              <div class="whats-new-item-text">ปรับปรุงประสิทธิภาพและความเสถียรโดยรวมของ SnapFlow v${escapeHtml(ver)}</div>
+              <div class="whats-new-item-text">ปรับปรุงประสิทธิภาพและความเสถียรโดยรวมของ SnapJor v${escapeHtml(ver)}</div>
             </div>`;
         } else {
           wnList.innerHTML = notes.map((note, idx) => `
@@ -2669,7 +2850,7 @@ class SnapFlowApp {
             }
             btn.disabled = true;
             btn.textContent = '⏳ กำลังสลับเวอร์ชัน...';
-            const res = await window.snapflowAPI.applyAppUpdate({
+            const res = await window.snapjorAPI.applyAppUpdate({
               version: v.version,
               downloadUrl: v.downloadUrl || '',
               sha256: v.sha256 || '',
@@ -2690,7 +2871,7 @@ class SnapFlowApp {
 
     const refreshSettingsUI = async () => {
       try {
-        const s = await window.snapflowAPI.getUpdateSettings();
+        const s = await window.snapjorAPI.getUpdateSettings();
         if (s) {
           currentVersionStr = s.currentVersion || currentVersionStr;
           if (badgeVer) badgeVer.textContent = `v${currentVersionStr}`;
@@ -2698,8 +2879,8 @@ class SnapFlowApp {
           if (inputRepo) inputRepo.value = s.repo || '';
           if (chkAuto) chkAuto.checked = !!s.autoUpdate;
         }
-        if (window.snapflowAPI.getVersionHistory) {
-          const hist = await window.snapflowAPI.getVersionHistory();
+        if (window.snapjorAPI.getVersionHistory) {
+          const hist = await window.snapjorAPI.getVersionHistory();
           if (hist) {
             localReleaseInfo = {
               currentVersion: hist.currentVersion || currentVersionStr,
@@ -2723,7 +2904,7 @@ class SnapFlowApp {
       }
       if (btnApply) btnApply.style.display = 'none';
 
-      const res = await window.snapflowAPI.checkForUpdate();
+      const res = await window.snapjorAPI.checkForUpdate();
       if (!res) return;
 
       if (res.currentVersion) {
@@ -2741,7 +2922,7 @@ class SnapFlowApp {
 
       if (!res.configured) {
         if (!isSilentStartup && statusBox) {
-          statusBox.innerHTML = 'ℹ️ ยังไม่ได้ระบุลิงก์ GitHub Repository — กรอกชื่อ Repo ด้านล่าง (เช่น <code>wiraphong-work/SnapFlow</code>) แล้วกดบันทึกได้เลยครับ';
+          statusBox.innerHTML = 'ℹ️ ยังไม่ได้ระบุลิงก์ GitHub Repository — กรอกชื่อ Repo ด้านล่าง (เช่น <code>wiraphong-work/SnapJor</code>) แล้วกดบันทึกได้เลยครับ';
         }
         return;
       }
@@ -2786,7 +2967,7 @@ class SnapFlowApp {
         if (isSilentStartup) {
           if (res.autoUpdate && pendingUpdatePayload.downloadUrl) {
             this.showToast(`⚡ พบเวอร์ชันใหม่ v${res.latestVersion}! กำลัง Auto-Update อัตโนมัติ...`);
-            await window.snapflowAPI.applyAppUpdate(pendingUpdatePayload);
+            await window.snapjorAPI.applyAppUpdate(pendingUpdatePayload);
           } else {
             this.showToast(`✨ พบเวอร์ชันใหม่ v${res.latestVersion}! พร้อมอัปเดตแล้ว`);
             // Pop open the updater modal automatically so the user is notified clearly on launch
@@ -2808,17 +2989,17 @@ class SnapFlowApp {
 
     // Auto-show Editor + Celebration Popup immediately after an update/rollback (or first launch of a new version)!
     try {
-      const postUpdateNotice = window.snapflowAPI.consumePostUpdateNotice
-        ? await window.snapflowAPI.consumePostUpdateNotice()
+      const postUpdateNotice = window.snapjorAPI.consumePostUpdateNotice
+        ? await window.snapjorAPI.consumePostUpdateNotice()
         : null;
-      const lastSeenVer = localStorage.getItem('snapflow_last_seen_version') || '';
+      const lastSeenVer = localStorage.getItem('snapjor_last_seen_version') || '';
       if (postUpdateNotice) {
         const ver = postUpdateNotice.toVersion || currentVersionStr;
-        const i18n = window.SnapFlowI18n;
+        const i18n = window.SnapJorI18n;
         const isRollback = postUpdateNotice.action === 'rollback';
         const toastMsg = (i18n && i18n.t)
           ? i18n.t(isRollback ? 'whatsNew.toastRollback' : 'whatsNew.toastDone', { ver })
-          : (isRollback ? `✅ สลับเป็น SnapFlow v${ver} เรียบร้อยแล้ว!` : `✅ อัปเดต SnapFlow v${ver} เสร็จเรียบร้อยแล้ว!`);
+          : (isRollback ? `✅ สลับเป็น SnapJor v${ver} เรียบร้อยแล้ว!` : `✅ อัปเดต SnapJor v${ver} เสร็จเรียบร้อยแล้ว!`);
         setTimeout(() => {
           this.showToast(toastMsg);
           openWhatsNewModal(localReleaseInfo, postUpdateNotice);
@@ -2847,7 +3028,7 @@ class SnapFlowApp {
     }
     if (btnSaveRepo) {
       btnSaveRepo.onclick = async () => {
-        const saved = await window.snapflowAPI.saveUpdateSettings({
+        const saved = await window.snapjorAPI.saveUpdateSettings({
           repo: inputRepo ? inputRepo.value : '',
           autoUpdate: chkAuto ? chkAuto.checked : false
         });
@@ -2858,7 +3039,7 @@ class SnapFlowApp {
     }
     if (chkAuto) {
       chkAuto.onchange = async () => {
-        await window.snapflowAPI.saveUpdateSettings({
+        await window.snapjorAPI.saveUpdateSettings({
           repo: inputRepo ? inputRepo.value : '',
           autoUpdate: chkAuto.checked
         });
@@ -2872,7 +3053,7 @@ class SnapFlowApp {
         if (!pendingUpdatePayload || !pendingUpdatePayload.downloadUrl) return;
         btnApply.disabled = true;
         btnApply.textContent = '⏳ กำลังสำรองเวอร์ชันเดิมและติดตั้งอัปเดต (ประมาณ 3 วินาที)...';
-        const res = await window.snapflowAPI.applyAppUpdate(pendingUpdatePayload);
+        const res = await window.snapjorAPI.applyAppUpdate(pendingUpdatePayload);
         if (res && !res.success) {
           btnApply.disabled = false;
           btnApply.textContent = '🚀 ลองอัปเดตอีกครั้ง';
@@ -2895,7 +3076,7 @@ class SnapFlowApp {
     const snippetEl = document.getElementById('mcp-config-snippet');
     const btnCopy = document.getElementById('btn-copy-mcp-config');
 
-    if (!btnOpen || !modal || !window.snapflowAPI || !window.snapflowAPI.getMcpSetupInfo) return;
+    if (!btnOpen || !modal || !window.snapjorAPI || !window.snapjorAPI.getMcpSetupInfo) return;
 
     let lastSnippet = '';
 
@@ -2906,12 +3087,12 @@ class SnapFlowApp {
 
     const refreshMcpUI = async () => {
       try {
-        const info = await window.snapflowAPI.getMcpSetupInfo();
+        const info = await window.snapjorAPI.getMcpSetupInfo();
         if (!info) return;
         lastSnippet = info.configSnippet || '';
         if (snippetEl) snippetEl.textContent = lastSnippet;
 
-        const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+        const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
         if (statusBanner) {
           if (info.bridgeActive && info.serverExists) {
             statusBanner.classList.remove('offline');
@@ -2954,12 +3135,12 @@ class SnapFlowApp {
             if (btn) {
               btn.onclick = async () => {
                 btn.disabled = true;
-                const res = await window.snapflowAPI.installMcpClient(c.id);
+                const res = await window.snapjorAPI.installMcpClient(c.id);
                 btn.disabled = false;
                 if (res && res.success) {
                   this.showToast(isEn
-                    ? `✅ Connected SnapFlow MCP to ${c.name}! Restart ${c.name} to activate.`
-                    : `✅ เชื่อมต่อ SnapFlow MCP กับ ${c.name} เรียบร้อย! (รีเฟรช/เปิด ${c.name} ใหม่เพื่อเริ่มใช้งาน)`);
+                    ? `✅ Connected SnapJor MCP to ${c.name}! Restart ${c.name} to activate.`
+                    : `✅ เชื่อมต่อ SnapJor MCP กับ ${c.name} เรียบร้อย! (รีเฟรช/เปิด ${c.name} ใหม่เพื่อเริ่มใช้งาน)`);
                   await refreshMcpUI();
                 } else {
                   this.showToast('⚠️ ' + (res?.error || 'Setup failed'));
@@ -2984,12 +3165,12 @@ class SnapFlowApp {
     if (btnCopy) {
       btnCopy.onclick = async () => {
         if (!lastSnippet) return;
-        if (window.snapflowAPI.copyTextToClipboard) {
-          await window.snapflowAPI.copyTextToClipboard(lastSnippet);
+        if (window.snapjorAPI.copyTextToClipboard) {
+          await window.snapjorAPI.copyTextToClipboard(lastSnippet);
         } else if (navigator.clipboard) {
           await navigator.clipboard.writeText(lastSnippet);
         }
-        const isEn = window.SnapFlowI18n && window.SnapFlowI18n.getLang() === 'en';
+        const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
         this.showToast(isEn ? '📋 Copied MCP JSON config to clipboard!' : '📋 คัดลอก Config JSON ลงคลิปบอร์ดแล้ว!');
       };
     }
@@ -3013,5 +3194,5 @@ class SnapFlowApp {
 
 // Bootstrap application on DOM ready
 window.addEventListener('DOMContentLoaded', () => {
-  window.app = new SnapFlowApp();
+  window.app = new SnapJorApp();
 });

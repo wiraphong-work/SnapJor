@@ -1,4 +1,4 @@
-# คู่มือและสถาปัตยกรรมระบบ Auto-Update สำหรับ SnapFlow
+# คู่มือและสถาปัตยกรรมระบบ Auto-Update สำหรับ SnapJor
 > แนวทางสำหรับให้เพื่อนใช้งานโปรแกรมและรับอัปเดตเวอร์ชันใหม่ได้ทันที โดยไม่ต้องดาวน์โหลดหรือติดตั้งโปรแกรมใหม่ทั้งหมด
 
 ---
@@ -14,11 +14,11 @@
 ---
 
 ## 1. โครงสร้างของโปรแกรม Electron
-เมื่อเรา Build โปรแกรม Electron ออกมาเป็นโฟลเดอร์ เช่น `dist/SnapFlow-win32-x64/` (ขนาด ~150-180 MB) ไฟล์ทั้งหมดจะแบ่งออกเป็น 2 ส่วนหลัก:
+เมื่อเรา Build โปรแกรม Electron ออกมาเป็นโฟลเดอร์ เช่น `dist/SnapJor-win32-x64/` (ขนาด ~150-180 MB) ไฟล์ทั้งหมดจะแบ่งออกเป็น 2 ส่วนหลัก:
 
 ```
-SnapFlow-win32-x64/
-├── SnapFlow.exe               <-- [Native Shell] (~150MB ไม่ค่อยมีการเปลี่ยนแปลง)
+SnapJor-win32-x64/
+├── SnapJor.exe               <-- [Native Shell] (~150MB ไม่ค่อยมีการเปลี่ยนแปลง)
 ├── ffmpeg.dll, chrome.dll     <-- [Chromium Runtime]
 └── resources/
     └── app/                   <-- [Application Code] (ขนาดเพียง ~1-3 MB เท่านั้น!)
@@ -45,7 +45,7 @@ SnapFlow-win32-x64/
    {
      "version": "1.1.0",
      "releaseDate": "2026-11-02",
-     "downloadUrl": "https://github.com/your-username/SnapFlow/releases/download/v1.1.0/app-update.zip",
+     "downloadUrl": "https://github.com/your-username/SnapJor/releases/download/v1.1.0/app-update.zip",
      "changelog": [
        "ปรับปรุง Callout ให้ลากชี้และปรับหางได้อิสระคมชัดระดับโปร",
        "เพิ่มฟังก์ชันกด Spacebar ค้างเพื่อเลื่อนหน้าจอ (Hand Tool)",
@@ -119,12 +119,12 @@ ipcMain.handle('apply-update', async (event, downloadUrl) => {
   2. ตั้งค่า `package.json`:
      ```json
      "build": {
-       "appId": "com.snapflow.studio",
+       "appId": "com.snapjor.studio",
        "publish": [
          {
            "provider": "github",
            "owner": "your-github-username",
-           "repo": "SnapFlow"
+           "repo": "SnapJor"
          }
        ]
      }
@@ -158,7 +158,7 @@ ipcMain.handle('apply-update', async (event, downloadUrl) => {
 - นำโฟลเดอร์หน้าเว็บ UI (`src/`, `index.html`) ขึ้นโฮสต์ไว้บน Cloud เช่น Vercel, Cloudflare Pages หรือ GitHub Pages
 - ให้ไฟล์ `main.js` ของ Electron สั่งโหลด URL ตรงไปที่เว็บ:
   ```javascript
-  mainWindow.loadURL('https://snapflow.vercel.app');
+  mainWindow.loadURL('https://snapjor.vercel.app');
   ```
 - **ข้อดี:** เวลาเราแก้โค้ดหรือมีฟีเจอร์ใหม่ แค่ `git push` โค้ดจะอัปเดตทันที เมื่อเพื่อนเปิดโปรแกรมจะได้รับเวอร์ชันใหม่ล่าสุด 100% เสมอโดยไม่ต้องกดดาวน์โหลดใดๆ ทั้งสิ้น
 - **ข้อควรระวัง:** เครื่องเพื่อนต้องต่ออินเทอร์เน็ตตอนเปิดโปรแกรม
@@ -181,5 +181,5 @@ ipcMain.handle('apply-update', async (event, downloadUrl) => {
 
 1. **สร้าง Repo บน GitHub:** นำโค้ดโปรเจกต์ `myprogram` ขึ้น GitHub
 2. **สร้างโฟลเดอร์ Release:** เมื่อมีเวอร์ชันใหม่ Zip เฉพาะไฟล์โค้ดในโฟลเดอร์แอปและ `package.json` ไปใส่ใน GitHub Releases
-3. **เพิ่มปุ่ม "Check for Update" ใน SnapFlow:** วางไว้ที่แถบเมนูด้านบนหรือใน Modal Setting
+3. **เพิ่มปุ่ม "Check for Update" ใน SnapJor:** วางไว้ที่แถบเมนูด้านบนหรือใน Modal Setting
 4. **ปล่อยอัปเดต:** แค่อัปเดตเลขเวอร์ชันใน `version.json` เพื่อนๆ ทุกคนที่เปิดแอปจะได้รับแจ้งเตือนและกดอัปเดตได้ทันที!

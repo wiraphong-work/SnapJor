@@ -1,12 +1,12 @@
 /**
  * ==========================================================
- * SNAPFLOW - IMAGE COMBINER & STITCHING ENGINE
+ * SNAPJOR - IMAGE COMBINER & STITCHING ENGINE
  * ==========================================================
  * Allows merging/stitching multiple captures into a single image
  * with Vertical, Horizontal, or 2-Column Grid layouts.
  */
 
-class SnapFlowCombiner {
+class SnapJorCombiner {
   constructor(appInstance) {
     this.app = appInstance;
     this.images = []; // Array of { id, name, dataUrl, img, width, height }
@@ -914,8 +914,8 @@ class SnapFlowCombiner {
       this.app.showToast('ไม่มีภาพที่รวมกัน');
       return;
     }
-    if (window.snapflowAPI && window.snapflowAPI.copyImageToClipboard) {
-      const res = await window.snapflowAPI.copyImageToClipboard(this.lastCombinedDataUrl);
+    if (window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
+      const res = await window.snapjorAPI.copyImageToClipboard(this.lastCombinedDataUrl);
       if (res && res.success) {
         this.app.showToast('📋 คัดลอกภาพที่รวมแล้วลง Clipboard เรียบร้อย!');
       } else {
@@ -940,14 +940,14 @@ class SnapFlowCombiner {
       this.app.showToast('ไม่มีภาพที่รวมกัน');
       return;
     }
-    const defaultName = `SnapFlow-Combined-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
-    if (window.snapflowAPI && window.snapflowAPI.saveFileDialog) {
-      const res = await window.snapflowAPI.saveFileDialog({
+    const defaultName = `SnapJor-Combined-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    if (window.snapjorAPI && window.snapjorAPI.saveFileDialog) {
+      const res = await window.snapjorAPI.saveFileDialog({
         defaultName,
         filters: [{ name: 'PNG Image', extensions: ['png'] }]
       });
       if (!res.canceled && res.filePath) {
-        await window.snapflowAPI.writeFile({
+        await window.snapjorAPI.writeFile({
           filePath: res.filePath,
           dataUrl: this.lastCombinedDataUrl
         });

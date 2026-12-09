@@ -1,12 +1,12 @@
 /**
  * ==========================================================
- * SNAPFLOW - SCROLLING & PANORAMIC STITCHING ENGINE
+ * SNAPJOR - SCROLLING & PANORAMIC STITCHING ENGINE
  * Pixel-accurate 1D/2D translation estimation, sticky header/footer
  * suppression, scrollbar masking, and live panoramic compositing.
  * ==========================================================
  */
 
-class SnapFlowStitcher {
+class SnapJorStitcher {
   /**
    * @param {number} width - Frame width in physical pixels
    * @param {number} height - Frame height in physical pixels
@@ -1076,8 +1076,8 @@ class SnapFlowStitcher {
 }
 
 if (typeof window !== 'undefined') {
-  window.SnapFlowStitcher = SnapFlowStitcher;
+  window.SnapJorStitcher = SnapJorStitcher;
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = SnapFlowStitcher;
+  module.exports = SnapJorStitcher;
 }

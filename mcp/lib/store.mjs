@@ -3,18 +3,19 @@ import path from 'node:path';
 import os from 'node:os';
 import { DatabaseSync } from 'node:sqlite';
 
-export function getSnapFlowUserDataDir() {
+export function getSnapJorUserDataDir() {
   const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  const primaryDir = path.join(appData, 'SnapFlow');
-  const legacyDir = path.join(appData, 'SnagitStudio');
-  if (fs.existsSync(primaryDir) || !fs.existsSync(legacyDir)) {
-    return primaryDir;
+  const primaryDir = path.join(appData, 'SnapJor');
+  if (fs.existsSync(primaryDir)) return primaryDir;
+  for (const legacyName of ['SnapFlow', 'SnagitStudio']) {
+    const candidate = path.join(appData, legacyName);
+    if (fs.existsSync(candidate)) return candidate;
   }
-  return legacyDir;
+  return primaryDir;
 }
 
 export function getCapturesDir() {
-  return path.join(getSnapFlowUserDataDir(), 'captures');
+  return path.join(getSnapJorUserDataDir(), 'captures');
 }
 
 export function getMetadataFile() {
@@ -22,7 +23,7 @@ export function getMetadataFile() {
 }
 
 export function getMemoryDbFile() {
-  return path.join(getSnapFlowUserDataDir(), 'memory_index.sqlite');
+  return path.join(getSnapJorUserDataDir(), 'memory_index.sqlite');
 }
 
 export function toLocalIsoDate(ts) {

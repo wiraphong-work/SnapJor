@@ -1,6 +1,6 @@
 /**
  * ==========================================================
- * SNAPFLOW - BILINGUAL I18N ENGINE (TH / EN)
+ * SNAPJOR - BILINGUAL I18N ENGINE (TH / EN)
  * ==========================================================
  */
 (function () {
@@ -16,7 +16,7 @@
       'titlebar.reportIssue': '🐛 แจ้ง Issue',
       'titlebar.reportIssueTitle': 'แจ้งบั๊กหรือเสนอฟีเจอร์ใหม่บน GitHub Issues',
       'titlebar.mcp': '🤖 AI / MCP',
-      'titlebar.mcpTitle': 'เชื่อมต่อ SnapFlow กับ AI (Antigravity / Claude / Cursor) ใน 1 คลิก',
+      'titlebar.mcpTitle': 'เชื่อมต่อ SnapJor กับ AI (Antigravity / Claude / Cursor) ใน 1 คลิก',
       'titlebar.langTitle': 'สลับภาษา ไทย / English',
 
       // Navbar
@@ -146,11 +146,11 @@
       'modal.combineCancel': 'ยกเลิก',
       'modal.combineOpenEditor': 'เปิดใน Editor มาร์กอัปต่อ ✨',
 
-      'modal.settingsTitle': '⚙️ ตั้งค่าคีย์ลัด SnapFlow (Shortcut Hotkeys)',
+      'modal.settingsTitle': '⚙️ ตั้งค่าคีย์ลัด SnapJor (Shortcut Hotkeys)',
       'modal.settingsSub': 'กำหนดคีย์ลัดสำหรับจับภาพ ย่อ/ขยายหน้าต่าง หรือเปิดเครื่องมือรวมภาพได้ตามใจชอบ',
       'modal.hkCapture': '📸 คีย์ลัดจับภาพหน้าจอ (Screen Capture)',
       'modal.hkCaptureHint': 'กดใช้งานได้ทุกที่ แม้อยู่ในโปรแกรมอื่น เช่น Chrome, Excel, หรือเกม',
-      'modal.hkToggle': '🪟 ซ่อน / แสดงหน้าต่าง SnapFlow',
+      'modal.hkToggle': '🪟 ซ่อน / แสดงหน้าต่าง SnapJor',
       'modal.hkToggleHint': 'สลับเปิดหรือซ่อนหน้าต่างโปรแกรมอย่างรวดเร็ว',
       'modal.hkCombiner': '🖼️ เปิดหน้าต่างรวมภาพทันที (Image Combiner)',
       'modal.hkCombinerHint': 'คีย์ลัดด่วนเปิดโหมดรวมภาพหลายๆ ภาพเข้าด้วยกัน',
@@ -171,7 +171,7 @@
       'modal.libTo': 'ถึง:',
       'modal.libClear': 'ล้าง',
 
-      'modal.updTitle': '🔄 อัปเดต & สลับเวอร์ชันโปรแกรม (SnapFlow Updater)',
+      'modal.updTitle': '🔄 อัปเดต & สลับเวอร์ชันโปรแกรม (SnapJor Updater)',
       'modal.updSub': 'เช็คอัปเดตอัตโนมัติเมื่อเปิดโปรแกรม พร้อมเลือกย้อนกลับเวอร์ชันเก่าได้ทุกเมื่อ',
       'modal.updCurrent': 'เวอร์ชันที่ใช้งานอยู่',
       'modal.updWhatsNew': '✨ มีอะไรใหม่',
@@ -182,10 +182,10 @@
       'modal.updAutoApply': '⚡ อัปเดตให้อัตโนมัติทันทีที่เปิดโปรแกรมเมื่อพบเวอร์ชันใหม่ (ไม่ต้องกดยืนยัน)',
 
       // Built-in AI / MCP Modal
-      'modal.mcpTitle': '🤖 เชื่อมต่อ AI ด้วย SnapFlow MCP (Built-in)',
+      'modal.mcpTitle': '🤖 เชื่อมต่อ AI ด้วย SnapJor MCP (Built-in)',
       'modal.mcpSub': 'ฝังมาในตัวแอปแล้ว ไม่ต้องลง Node.js หรือโหลดไฟล์เพิ่ม เชื่อมต่อได้ทันทีใน 1 คลิก!',
       'modal.mcpClientsTitle': '⚡ ติดตั้งอัตโนมัติใน 1 คลิก (เลือกโปรแกรม AI ที่ใช้งาน):',
-      'modal.mcpFeaturesTitle': '✨ 6 ความสามารถที่สั่งให้ AI ทำร่วมกับ SnapFlow ได้ทันที:',
+      'modal.mcpFeaturesTitle': '✨ 6 ความสามารถที่สั่งให้ AI ทำร่วมกับ SnapJor ได้ทันที:',
       'modal.mcpManualTitle': '📋 Config JSON (สำหรับนำไปวางใน AI Client อื่นๆ):',
       'modal.mcpCopyBtn': '📋 คัดลอก JSON',
 
@@ -196,8 +196,8 @@
       'whatsNew.sub': 'นี่คือฟีเจอร์และการปรับปรุงใหม่ที่พร้อมให้คุณใช้งานในเวอร์ชันนี้',
       'whatsNew.subDone': 'อัปเดตจาก v{from} เป็น v{to} สำเร็จแล้ว พร้อมใช้งานทันที',
       'whatsNew.subRollback': 'สลับเวอร์ชันจาก v{from} ไปยัง v{to} เรียบร้อยแล้ว',
-      'whatsNew.toastDone': '✅ อัปเดต SnapFlow v{ver} เสร็จเรียบร้อยแล้ว!',
-      'whatsNew.toastRollback': '✅ สลับเป็น SnapFlow v{ver} เรียบร้อยแล้ว!',
+      'whatsNew.toastDone': '✅ อัปเดต SnapJor v{ver} เสร็จเรียบร้อยแล้ว!',
+      'whatsNew.toastRollback': '✅ สลับเป็น SnapJor v{ver} เรียบร้อยแล้ว!',
       'whatsNew.allVersions': '📜 ประวัติเวอร์ชัน / ย้อนกลับ',
       'whatsNew.cta': '🚀 เริ่มใช้งานเลย!',
 
@@ -220,7 +220,18 @@
       'dyn.verCurrent': 'กำลังใช้อยู่',
       'dyn.verLocal': 'สำรองในเครื่อง',
       'dyn.verUpdateBtn': '🚀 อัปเดต v{ver}',
-      'dyn.verRollbackBtn': '⏪ ย้อนกลับ v{ver}'
+      'dyn.verRollbackBtn': '⏪ ย้อนกลับ v{ver}',
+
+      // Right-Click Image Context Menu (Issue #6)
+      'ctx.copy': '📋 คัดลอกรูปภาพ',
+      'ctx.copyThis': '📋 คัดลอกรูปนี้ทันที',
+      'ctx.save': '💾 บันทึกรูปภาพ',
+      'ctx.float': '🪟 ลอยหน้าจอ',
+      'ctx.undo': '↩️ ย้อนกลับ',
+      'ctx.openEditor': '🖼️ เปิดใน Editor',
+      'ctx.pin': '📌 ปักหมุดไว้อันแรก',
+      'ctx.unpin': '📌 เลิกปักหมุด',
+      'ctx.delete': '🗑️ ลบรูปนี้'
     },
     en: {
       // Titlebar
@@ -233,7 +244,7 @@
       'titlebar.reportIssue': '🐛 Report Issue',
       'titlebar.reportIssueTitle': 'Report a bug or request a feature on GitHub Issues',
       'titlebar.mcp': '🤖 AI / MCP',
-      'titlebar.mcpTitle': 'Connect SnapFlow to AI clients (Antigravity / Claude / Cursor) in 1 click',
+      'titlebar.mcpTitle': 'Connect SnapJor to AI clients (Antigravity / Claude / Cursor) in 1 click',
       'titlebar.langTitle': 'Switch language (TH / EN)',
 
       // Navbar
@@ -363,11 +374,11 @@
       'modal.combineCancel': 'Cancel',
       'modal.combineOpenEditor': 'Open in Editor ✨',
 
-      'modal.settingsTitle': '⚙️ SnapFlow Hotkey Settings',
+      'modal.settingsTitle': '⚙️ SnapJor Hotkey Settings',
       'modal.settingsSub': 'Customize global shortcuts for screen capture, window toggle, and image combiner',
       'modal.hkCapture': '📸 Screen Capture Hotkey',
       'modal.hkCaptureHint': 'Works globally from any application (Chrome, Excel, games, etc.)',
-      'modal.hkToggle': '🪟 Show / Hide SnapFlow Window',
+      'modal.hkToggle': '🪟 Show / Hide SnapJor Window',
       'modal.hkToggleHint': 'Quickly toggle the editor window on or off',
       'modal.hkCombiner': '🖼️ Open Image Combiner',
       'modal.hkCombinerHint': 'Instantly open the multi-image stitching dialog',
@@ -388,7 +399,7 @@
       'modal.libTo': 'To:',
       'modal.libClear': 'Clear',
 
-      'modal.updTitle': '🔄 SnapFlow Updater & Version Switch',
+      'modal.updTitle': '🔄 SnapJor Updater & Version Switch',
       'modal.updSub': 'Checks GitHub automatically on startup and lets you roll back to any version anytime',
       'modal.updCurrent': 'Installed Version',
       'modal.updWhatsNew': '✨ What\'s New',
@@ -399,8 +410,8 @@
       'modal.updAutoApply': '⚡ Automatically install updates on startup without asking',
 
       // Built-in AI / MCP Modal
-      'modal.mcpTitle': '🤖 Built-in SnapFlow AI / MCP Setup',
-      'modal.mcpSub': 'Bundled inside SnapFlow — zero Node.js or extra downloads needed. Connect in 1 click!',
+      'modal.mcpTitle': '🤖 Built-in SnapJor AI / MCP Setup',
+      'modal.mcpSub': 'Bundled inside SnapJor — zero Node.js or extra downloads needed. Connect in 1 click!',
       'modal.mcpClientsTitle': '⚡ 1-Click Auto-Setup (choose your AI client):',
       'modal.mcpFeaturesTitle': '✨ 6 AI Workflows Ready Out-of-the-Box:',
       'modal.mcpManualTitle': '📋 Config JSON (for any other MCP client):',
@@ -410,11 +421,11 @@
       'whatsNew.title': 'Updated to a New Version! 🎉',
       'whatsNew.titleDone': 'Update Complete! 🎉',
       'whatsNew.titleRollback': 'Version Switched Successfully! ✅',
-      'whatsNew.sub': 'Here is everything new and improved in this SnapFlow release',
-      'whatsNew.subDone': 'SnapFlow updated from v{from} to v{to} and is ready to use',
+      'whatsNew.sub': 'Here is everything new and improved in this SnapJor release',
+      'whatsNew.subDone': 'SnapJor updated from v{from} to v{to} and is ready to use',
       'whatsNew.subRollback': 'Switched from v{from} to v{to} successfully',
-      'whatsNew.toastDone': '✅ SnapFlow updated to v{ver}!',
-      'whatsNew.toastRollback': '✅ Switched to SnapFlow v{ver}!',
+      'whatsNew.toastDone': '✅ SnapJor updated to v{ver}!',
+      'whatsNew.toastRollback': '✅ Switched to SnapJor v{ver}!',
       'whatsNew.allVersions': '📜 Version History / Rollback',
       'whatsNew.cta': '🚀 Start Using Now!',
 
@@ -437,11 +448,22 @@
       'dyn.verCurrent': 'Current',
       'dyn.verLocal': 'Local Backup',
       'dyn.verUpdateBtn': '🚀 Update v{ver}',
-      'dyn.verRollbackBtn': '⏪ Rollback v{ver}'
+      'dyn.verRollbackBtn': '⏪ Rollback v{ver}',
+
+      // Right-Click Image Context Menu (Issue #6)
+      'ctx.copy': '📋 Copy Image',
+      'ctx.copyThis': '📋 Copy This Image',
+      'ctx.save': '💾 Save Image',
+      'ctx.float': '🪟 Float on Top',
+      'ctx.undo': '↩️ Undo',
+      'ctx.openEditor': '🖼️ Open in Editor',
+      'ctx.pin': '📌 Pin to First',
+      'ctx.unpin': '📌 Unpin',
+      'ctx.delete': '🗑️ Delete'
     }
   };
 
-  let currentLang = (localStorage.getItem('snapflow_lang') === 'en') ? 'en' : 'th';
+  let currentLang = (localStorage.getItem('snapjor_lang') === 'en') ? 'en' : 'th';
 
   function t(key, vars = null) {
     const dict = DICT[currentLang] || DICT.th;
@@ -457,7 +479,7 @@
   function apply(lang) {
     if (lang === 'th' || lang === 'en') {
       currentLang = lang;
-      try { localStorage.setItem('snapflow_lang', currentLang); } catch (_) {}
+      try { localStorage.setItem('snapjor_lang', currentLang); } catch (_) {}
     }
     document.documentElement.lang = currentLang;
 
@@ -484,7 +506,7 @@
     }
   }
 
-  window.SnapFlowI18n = {
+  window.SnapJorI18n = {
     t,
     apply,
     getLang: () => currentLang,

@@ -1,5 +1,5 @@
 /* ==========================================================
-   SNAPFLOW STUDIO - CLEAN WHITE & BLUE DESIGN SYSTEM
+   SNAPJOR STUDIO - CLEAN WHITE & BLUE DESIGN SYSTEM
    ========================================================== */
 
 :root {
@@ -12,12 +12,12 @@
   
   --border-subtle: #E2E8F0;         /* Soft dividing borders */
   --border-medium: #CBD5E1;         /* Standard input/card border */
-  --border-highlight: #93C5FD;      /* SnapFlow Blue accent border */
+  --border-highlight: #93C5FD;      /* SnapJor Blue accent border */
 
-  --accent-primary: #0066FF;        /* SnapFlow Primary Blue */
-  --accent-primary-hover: #0052CC;  /* Deep SnapFlow Blue */
+  --accent-primary: #0066FF;        /* SnapJor Primary Blue */
+  --accent-primary-hover: #0052CC;  /* Deep SnapJor Blue */
   --accent-blue: #0066FF;
-  --accent-danger: #EF4444;         /* SnapFlow Red for Recording & Delete */
+  --accent-danger: #EF4444;         /* SnapJor Red for Recording & Delete */
   --accent-warning: #F59E0B;
   --accent-purple: #8B5CF6;
   
@@ -819,7 +819,7 @@ body {
   overflow: hidden;
 }
 
-/* Left Markup Toolbar (Palette) - Clean White with SnapFlow Blue Active */
+/* Left Markup Toolbar (Palette) - Clean White with SnapJor Blue Active */
 .markup-toolbar {
   width: var(--sidebar-width);
   background: #FFFFFF;
@@ -1260,12 +1260,12 @@ body {
   color: #FFFFFF;
 }
 
-.snapflow-direct-canvas-input::placeholder {
+.snapjor-direct-canvas-input::placeholder {
   color: rgba(255, 255, 255, 0.72) !important;
   font-size: 0.82em !important;
 }
 
-.snapflow-direct-canvas-input.is-plain-text::placeholder {
+.snapjor-direct-canvas-input.is-plain-text::placeholder {
   color: rgba(100, 116, 139, 0.78) !important;
   text-shadow: 0 0 2px rgba(255, 255, 255, 0.9) !important;
 }
@@ -3473,6 +3473,101 @@ body {
     width: 140px;
     height: 78px;
   }
+}
+
+/* ==========================================================
+   Right-Click Image Context Menu (Issue #6)
+   ========================================================== */
+.image-context-menu {
+  position: fixed;
+  z-index: 10050;
+  min-width: 224px;
+  padding: 6px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #CBD5E1;
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  user-select: none;
+  animation: ctxPopIn 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes ctxPopIn {
+  from { opacity: 0; transform: scale(0.96) translateY(-3px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.ctx-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 11px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #0F172A;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.ctx-menu-item:hover:not(:disabled) {
+  background: #EFF6FF;
+  color: #0052CC;
+}
+
+.ctx-menu-item.primary {
+  background: #EFF6FF;
+  color: #0052CC;
+  font-weight: 700;
+}
+
+.ctx-menu-item.primary:hover:not(:disabled) {
+  background: #0066FF;
+  color: #FFFFFF;
+}
+
+.ctx-menu-item.primary:hover:not(:disabled) .ctx-menu-kbd {
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ctx-menu-item.danger {
+  color: #DC2626;
+}
+
+.ctx-menu-item.danger:hover:not(:disabled) {
+  background: #FEF2F2;
+  color: #B91C1C;
+}
+
+.ctx-menu-item:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ctx-menu-kbd {
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748B;
+  background: #F1F5F9;
+  padding: 2px 6px;
+  border-radius: 5px;
+  letter-spacing: 0.2px;
+}
+
+.ctx-menu-sep {
+  height: 1px;
+  margin: 4px 6px;
+  background: #E2E8F0;
 }
 
 

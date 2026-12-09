@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none';">
-  <title>SnapFlow Floating Recorder Controls</title>
+  <title>SnapJor Floating Recorder Controls</title>
   <style>
     * {
       box-sizing: border-box;
@@ -195,8 +195,8 @@
     const pauseLabel = document.getElementById('pause-label');
     const btnStop = document.getElementById('btn-stop');
 
-    if (window.snapflowAPI && window.snapflowAPI.onRecorderHudState) {
-      window.snapflowAPI.onRecorderHudState((state) => {
+    if (window.snapjorAPI && window.snapjorAPI.onRecorderHudState) {
+      window.snapjorAPI.onRecorderHudState((state) => {
         if (!state) return;
         if (state.timerText) {
           recTimer.textContent = state.timerText;
@@ -216,14 +216,14 @@
     }
 
     btnPause.onclick = () => {
-      if (window.snapflowAPI && window.snapflowAPI.sendRecorderHudAction) {
-        window.snapflowAPI.sendRecorderHudAction('toggle-pause');
+      if (window.snapjorAPI && window.snapjorAPI.sendRecorderHudAction) {
+        window.snapjorAPI.sendRecorderHudAction('toggle-pause');
       }
     };
 
     btnStop.onclick = () => {
-      if (window.snapflowAPI && window.snapflowAPI.sendRecorderHudAction) {
-        window.snapflowAPI.sendRecorderHudAction('stop');
+      if (window.snapjorAPI && window.snapjorAPI.sendRecorderHudAction) {
+        window.snapjorAPI.sendRecorderHudAction('stop');
       }
     };
   </script>
