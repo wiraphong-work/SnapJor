@@ -96,6 +96,7 @@ contextBridge.exposeInMainWorld('snapjorAPI', {
   // Clipboard
   copyImageToClipboard: (dataUrl) => ipcRenderer.invoke('copy-image-to-clipboard', dataUrl),
   copyTextToClipboard: (text) => ipcRenderer.invoke('copy-text-to-clipboard', text),
+  readImageFromClipboard: () => ipcRenderer.invoke('read-image-from-clipboard'),
 
   // Built-in AI / MCP Setup
   getMcpSetupInfo: () => ipcRenderer.invoke('get-mcp-setup-info'),

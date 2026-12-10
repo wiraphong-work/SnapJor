@@ -530,6 +530,17 @@ body {
   flex-shrink: 0;
 }
 
+.menu-emoji-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
 .menu-label {
   font-size: 13px;
   font-weight: 600;
@@ -891,6 +902,22 @@ body {
   color: rgba(255, 255, 255, 0.85);
 }
 
+.tool-btn.is-default-tool::after {
+  content: '★';
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9px;
+  line-height: 1;
+  color: #F59E0B;
+  text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+  pointer-events: none;
+}
+
+.tool-btn.active.is-default-tool::after {
+  color: #FDE047;
+}
+
 .tool-separator {
   width: 28px;
   height: 1px;
@@ -923,17 +950,85 @@ body {
 .canvas-container {
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12), 0 1px 4px rgba(15, 23, 42, 0.08);
   display: inline-block;
+  flex-shrink: 0;
   position: relative;
   border-radius: 4px;
   overflow: visible;
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(15, 23, 42, 0.14);
 }
 
 #main-canvas {
   display: block;
   cursor: crosshair;
-  background: #FFFFFF;
+  background: transparent;
   border-radius: 3px;
+}
+
+/* Custom Synced Canvas Scrollbars (Horizontal Bottom & Vertical Right) */
+.canvas-scrollbar {
+  position: absolute;
+  z-index: 650;
+  background: rgba(241, 245, 249, 0.72);
+  backdrop-filter: blur(4px);
+  display: none;
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.canvas-scrollbar:hover,
+.canvas-scrollbar.dragging {
+  background: rgba(226, 232, 240, 0.92);
+}
+
+.canvas-scrollbar.visible {
+  display: block;
+}
+
+.canvas-scrollbar-x {
+  left: 4px;
+  right: 16px;
+  bottom: 4px;
+  height: 12px;
+  border-radius: 999px;
+}
+
+.canvas-scrollbar-y {
+  top: 4px;
+  bottom: 16px;
+  right: 4px;
+  width: 12px;
+  border-radius: 999px;
+}
+
+.canvas-scrollbar-thumb {
+  position: absolute;
+  border-radius: 999px;
+  background: rgba(100, 116, 139, 0.58);
+  cursor: grab;
+  transition: background 0.15s ease;
+}
+
+.canvas-scrollbar-x .canvas-scrollbar-thumb {
+  top: 2px;
+  height: 8px;
+  left: 0;
+  min-width: 36px;
+}
+
+.canvas-scrollbar-y .canvas-scrollbar-thumb {
+  left: 2px;
+  width: 8px;
+  top: 0;
+  min-height: 36px;
+}
+
+.canvas-scrollbar-thumb:hover {
+  background: rgba(71, 85, 105, 0.85);
+}
+
+.canvas-scrollbar.dragging .canvas-scrollbar-thumb {
+  background: #0066FF;
+  cursor: grabbing;
 }
 
 /* Empty State */
@@ -3404,7 +3499,6 @@ body {
 
 /* 1. Medium Windows & Laptops (< 1280px) */
 @media (max-width: 1280px) {
-  .nav-left #btn-paste-clipboard span,
   .nav-left .file-input-label span,
   .nav-left #btn-nav-combine span {
     display: none;
@@ -3568,6 +3662,189 @@ body {
   height: 1px;
   margin: 4px 6px;
   background: #E2E8F0;
+}
+
+.ctx-bg-section {
+  padding: 6px 10px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ctx-bg-title {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.ctx-bg-row {
+  display: grid;
+  grid-template-columns: repeat(9, 22px);
+  gap: 5px;
+  align-items: center;
+}
+
+.ctx-bg-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid #CBD5E1;
+  cursor: pointer;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.ctx-bg-swatch:hover {
+  transform: scale(1.12);
+  border-color: #0066FF;
+}
+
+.ctx-bg-swatch.active {
+  border-color: #0066FF;
+  box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.25);
+}
+
+.ctx-bg-swatch.is-transparent {
+  background-color: #FFFFFF;
+  background-image:
+    linear-gradient(45deg, #CBD5E1 25%, transparent 25%),
+    linear-gradient(-45deg, #CBD5E1 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #CBD5E1 75%),
+    linear-gradient(-45deg, transparent 75%, #CBD5E1 75%);
+  background-size: 8px 8px;
+  background-position: 0 0, 0 4px, 4px -4px, -4px 0px;
+}
+
+.ctx-bg-custom {
+  background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* ==========================================================
+   Stickers / Stamps Quick Bar & Palette Popover (Issue #7)
+   ========================================================== */
+.sticker-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sticker-chip {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 5px;
+  border-radius: 7px;
+  border: 1.5px solid #E2E8F0;
+  background: #FFFFFF;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sticker-chip:hover {
+  transform: translateY(-1px) scale(1.08);
+  border-color: #93C5FD;
+}
+
+.sticker-chip.active {
+  border-color: #0066FF;
+  background: #EFF6FF;
+  box-shadow: 0 0 0 2px rgba(0, 102, 255, 0.2);
+}
+
+.sticker-chip.badge-chip {
+  padding: 0 8px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #FFFFFF;
+  border-color: transparent;
+  letter-spacing: 0.3px;
+}
+
+.sticker-chip.badge-chip.active {
+  box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #0066FF;
+}
+
+.sticker-palette-popover {
+  position: fixed;
+  z-index: 10040;
+  width: 340px;
+  max-height: 410px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #FFFFFF;
+  border: 1px solid #CBD5E1;
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sticker-cat-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 5px;
+}
+
+.sticker-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.sticker-grid .sticker-chip {
+  height: 32px;
+  min-width: 34px;
+  font-size: 18px;
+}
+
+.sticker-grid .sticker-chip.badge-chip {
+  height: 28px;
+  font-size: 11px;
+  padding: 0 10px;
+}
+
+/* New Blank Image Modal Presets (Issue #9) */
+.new-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.new-preset-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.new-preset-btn:hover {
+  border-color: #0066FF;
+  color: #0066FF;
+}
+
+.new-preset-btn.active {
+  background: #0066FF;
+  border-color: #0066FF;
+  color: #FFFFFF;
 }
 
 

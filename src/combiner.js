@@ -402,18 +402,27 @@ class SnapJorCombiner {
       return;
     }
 
+    const esc = (s) => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
     this.images.forEach((item, idx) => {
       const card = document.createElement('div');
       card.className = 'combine-item-card';
       card.draggable = true;
       card.dataset.index = idx;
       card.title = 'ลากเพื่อสลับลำดับภาพ หรือกดปุ่มขึ้น-ลง';
+      const safeName = esc(item.name);
+      const safeSrc = (item.dataUrl && String(item.dataUrl).startsWith('data:image/')) ? item.dataUrl : '';
       card.innerHTML = `
         <span class="combine-order-badge">${idx + 1}</span>
-        <img class="combine-item-thumb" src="${item.dataUrl}" alt="${item.name}">
+        <img class="combine-item-thumb" src="${safeSrc}" alt="${safeName}">
         <div class="combine-item-info">
-          <span class="combine-item-name" title="${item.name}">${item.name}</span>
-          <span class="combine-item-dims">${item.width} × ${item.height} px</span>
+          <span class="combine-item-name" title="${safeName}">${safeName}</span>
+          <span class="combine-item-dims">${Number(item.width) || 0} × ${Number(item.height) || 0} px</span>
         </div>
         <div class="combine-item-actions">
           <button class="combine-item-btn btn-move-up" title="เลื่อนขึ้น" ${idx === 0 ? 'disabled' : ''}>

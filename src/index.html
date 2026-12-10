@@ -33,7 +33,7 @@
             </linearGradient>
           </defs>
         </svg>
-        <span class="brand-title">Snap<strong>Flow</strong></span>
+        <span class="brand-title">Snap<strong>Jor</strong></span>
         <button class="titlebar-btn-settings" id="btn-open-settings" data-i18n-title="titlebar.hotkeysTitle" title="ตั้งค่าคีย์ลัด (Hotkey Settings)">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="3" />
@@ -44,7 +44,7 @@
         </button>
         <button class="titlebar-btn-settings" id="btn-open-updater" data-i18n-title="titlebar.updatesTitle" title="ตรวจสอบอัปเดตหรือสลับเวอร์ชันจาก GitHub">
           <span data-i18n="titlebar.updates">🔄 อัปเดต</span>
-          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.0.0</span>
+          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.1.0</span>
         </button>
         <label class="autostart-toggle" data-i18n-title="titlebar.quickBarTitle"
           title="แสดงแถบเมนูด่วนขอบจอ (Quick Bar) เพื่อเรียกใช้โหมดแคปภาพและต่อภาพได้ทันที">
@@ -172,14 +172,37 @@
 
       <div class="nav-divider"></div>
 
-      <!-- Paste Image -->
-      <button class="btn btn-ghost" id="btn-paste-clipboard" title="Paste Image from Clipboard (Ctrl+V)">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
-          <rect x="8" y="2" width="8" height="4" rx="1" />
-        </svg>
-        <span data-i18n="nav.paste">Paste (Ctrl+V)</span>
-      </button>
+      <!-- New Image / New from Clipboard Dropdown (Issue #9) -->
+      <div class="dropdown-wrapper" id="new-dropdown-wrap">
+        <button class="btn btn-ghost" id="btn-new-menu" title="สร้างภาพใหม่ / New Image (Ctrl+N)">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="12" y1="18" x2="12" y2="12" />
+            <line x1="9" y1="15" x2="15" y2="15" />
+          </svg>
+          <span data-i18n="nav.new">ใหม่</span>
+          <svg class="icon-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+        <div class="dropdown-menu" id="new-dropdown-menu" style="min-width: 268px;">
+          <button class="menu-item" id="opt-new-blank">
+            <span class="menu-emoji-icon">🖼️</span>
+            <div>
+              <div class="menu-label" data-i18n="nav.newBlank">New Image (สร้างภาพเปล่า)</div>
+              <div class="menu-sub" data-i18n="nav.newBlankSub">กำหนดขนาดและสีพื้นหลัง (Ctrl+N)</div>
+            </div>
+          </button>
+          <button class="menu-item" id="opt-new-clipboard">
+            <span class="menu-emoji-icon">📋</span>
+            <div>
+              <div class="menu-label" data-i18n="nav.newClipboard">New from Clipboard</div>
+              <div class="menu-sub" data-i18n="nav.newClipboardSub">สร้างหน้าใหม่จากรูปในคลิปบอร์ดทันที</div>
+            </div>
+          </button>
+        </div>
+      </div>
 
       <!-- Open File -->
       <label class="btn btn-ghost file-input-label" title="Open Image File">
@@ -277,6 +300,7 @@
           <option value="rect" data-i18n="tool.rect">🔲 กรอบสี่เหลี่ยม (Box)</option>
           <option value="ellipse" data-i18n="tool.ellipse">⭕ วงกลม / วงรี (Circle)</option>
           <option value="text" data-i18n="tool.text">🔤 ข้อความอิสระ (Text)</option>
+          <option value="sticker" data-i18n="tool.sticker">✨ สติกเกอร์ / แสตมป์ (Sticker)</option>
           <option value="blur" data-i18n="tool.blur">💧 เบลอเซ็นเซอร์ข้อมูล (Blur)</option>
           <option value="highlighter" data-i18n="tool.highlighter">🖍️ ปากกาเน้นข้อความ (Highlighter)</option>
           <option value="pen" data-i18n="tool.pen">✏️ ปากกาวาดเขียน (Pen)</option>
@@ -305,7 +329,7 @@
         <button class="color-swatch active" data-color="#FF334B" style="--c: #FF334B;" title="Red"></button>
         <button class="color-swatch" data-color="#00C9A7" style="--c: #00C9A7;" title="Teal Green"></button>
         <button class="color-swatch" data-color="#0088FF" style="--c: #0088FF;" title="Electric Blue"></button>
-        <button class="color-swatch" data-color="#FFB300" style="--c: #FFB300;" title="Amber Yellow"></button>
+        <button class="color-swatch" data-color="#FFD400" style="--c: #FFD400;" title="Bright Yellow"></button>
         <button class="color-swatch" data-color="#A855F7" style="--c: #A855F7;" title="Purple"></button>
         <button class="color-swatch" data-color="#FFFFFF" style="--c: #FFFFFF;" title="White"></button>
         <button class="color-swatch" data-color="#1E293B" style="--c: #1E293B;" title="Dark Slate"></button>
@@ -324,11 +348,40 @@
 
     <div class="opt-separator"></div>
 
-    <!-- Step Tool Specific: Reset number -->
+    <!-- Step Tool Specific: Style, Angle Flip & Reset number (Issue #11) -->
     <div class="opt-group" id="group-step-options">
-      <span class="opt-title" data-i18n="opt.nextStep">เลขถัดไป:</span>
+      <span class="opt-title" data-i18n="opt.stepStyle">ทรง:</span>
+      <select class="styled-select" id="select-step-style" title="เลือกรูปแบบแสตมป์ลำดับ">
+        <option value="circle" data-i18n="opt.stepCircle">● วงกลม (Circle)</option>
+        <option value="pointer" data-i18n="opt.stepPointer">💧 หยดน้ำชี้จุด (Teardrop Pointer)</option>
+        <option value="arrow-tag" data-i18n="opt.stepArrowTag">🏷️ ป้ายแถบลูกศร (Arrow Tag)</option>
+        <option value="rounded" data-i18n="opt.stepRounded">■ สี่เหลี่ยมมน (Rounded)</option>
+      </select>
+      <button class="btn-micro" id="btn-step-flip" title="หมุนทิศทางหัวลูกศรทีละ 45° (หรือลากจุดสีเหลืองบนภาพได้ 360°)" style="display: none;" data-i18n="opt.stepRotate">↻ หมุนหัว</button>
+      <span class="opt-title" style="margin-left: 4px;" data-i18n="opt.nextStep">เลขถัดไป:</span>
       <span class="step-num-preview" id="preview-step-num">1</span>
       <button class="btn-micro" id="btn-reset-step" data-i18n="opt.resetStep">เริ่มนับ #1</button>
+    </div>
+
+    <!-- Sticker / Stamp Tool Specific (Issue #7) -->
+    <div class="opt-group" id="group-sticker-options" style="display: none; position: relative;">
+      <span class="opt-title" data-i18n="opt.stickerPick">สติกเกอร์:</span>
+      <div class="sticker-quick-bar" id="sticker-quick-bar">
+        <button class="sticker-chip active" data-kind="emoji" data-val="✅" title="Check">✅</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="❌" title="Cross">❌</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="🐞" title="Bug">🐞</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="⚠️" title="Warning">⚠️</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="👍" title="Thumbs Up">👍</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="🔥" title="Fire">🔥</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="⭐" title="Star">⭐</button>
+        <button class="sticker-chip" data-kind="emoji" data-val="💡" title="Idea">💡</button>
+        <button class="sticker-chip badge-chip" data-kind="badge" data-val="OK" data-bg="#10B981" title="OK Badge" style="background:#10B981;">OK</button>
+        <button class="sticker-chip badge-chip" data-kind="badge" data-val="BUG" data-bg="#EF4444" title="BUG Badge" style="background:#EF4444;">BUG</button>
+        <button class="sticker-chip badge-chip" data-kind="badge" data-val="PASS" data-bg="#0EA5E9" title="PASS Badge" style="background:#0EA5E9;">PASS</button>
+        <button class="sticker-chip badge-chip" data-kind="badge" data-val="FIX" data-bg="#F59E0B" title="FIX Badge" style="background:#F59E0B;">FIX</button>
+      </div>
+      <button class="btn-micro" id="btn-open-sticker-palette" data-i18n="opt.stickerMore">✨ เพิ่มเติม...</button>
+      <div class="sticker-palette-popover" id="sticker-palette-popover" style="display: none;"></div>
     </div>
 
     <!-- Blur Tool Specific: Blur / Privacy Mask mode & strength -->
@@ -478,6 +531,17 @@
           <line x1="8" y1="20" x2="16" y2="20" />
         </svg>
         <span class="tool-shortcut">T</span>
+      </button>
+
+      <!-- Sticker / Stamps Tool (Issue #7) -->
+      <button class="tool-btn" data-tool="sticker" title="สติกเกอร์ / แสตมป์ (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+          <line x1="9" y1="9" x2="9.01" y2="9" />
+          <line x1="15" y1="9" x2="15.01" y2="9" />
+        </svg>
+        <span class="tool-shortcut">E</span>
       </button>
 
       <!-- Blur / Pixelate (Privacy Censor) -->
@@ -645,6 +709,14 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Canvas Horizontal & Vertical Scrollbars (for zoomed / ultra-wide / ultra-tall images) -->
+      <div class="canvas-scrollbar canvas-scrollbar-x" id="canvas-scrollbar-x" aria-label="Horizontal Scroll">
+        <div class="canvas-scrollbar-thumb" id="canvas-scrollbar-thumb-x"></div>
+      </div>
+      <div class="canvas-scrollbar canvas-scrollbar-y" id="canvas-scrollbar-y" aria-label="Vertical Scroll">
+        <div class="canvas-scrollbar-thumb" id="canvas-scrollbar-thumb-y"></div>
       </div>
     </div>
   </main>
@@ -1187,7 +1259,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 14px; gap: 8px;">
           <div>
             <div style="font-size: 12px; color: #64748B;" data-i18n="modal.updCurrent">เวอร์ชันที่ใช้งานอยู่</div>
-            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.0.0</div>
+            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.1.0</div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <button class="btn btn-ghost" id="btn-show-whats-new" data-i18n="modal.updWhatsNew" style="font-size: 12px; padding: 6px 10px;">✨ มีอะไรใหม่</button>
@@ -1289,7 +1361,7 @@
       <div class="whats-new-hero">
         <button class="whats-new-close" id="btn-close-whats-new" title="Close">✕</button>
         <div class="whats-new-badge-row">
-          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.0.0</span>
+          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.1.0</span>
           <span class="whats-new-date" id="whats-new-date"></span>
         </div>
         <h2 class="whats-new-title" id="whats-new-title" data-i18n="whatsNew.title">อัปเดตเวอร์ชันใหม่เรียบร้อย! 🎉</h2>
@@ -1305,6 +1377,51 @@
       <div class="whats-new-footer">
         <button class="btn btn-ghost" id="btn-whats-new-versions" data-i18n="whatsNew.allVersions" style="font-size: 12px;">📜 ประวัติเวอร์ชัน / ย้อนกลับ</button>
         <button class="btn btn-primary whats-new-cta" id="btn-whats-new-ok" data-i18n="whatsNew.cta">🚀 เริ่มใช้งานเลย!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: New Blank Image (Issue #9) -->
+  <div class="modal-backdrop" id="modal-new-image" style="display: none;">
+    <div class="modal-dialog" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 data-i18n="modal.newTitle">🖼️ สร้างภาพเปล่าใหม่ (New Image)</h3>
+        <button class="btn-icon" id="btn-close-new-image" title="Close">✕</button>
+      </div>
+      <div class="modal-body" style="padding: 18px 20px; display: flex; flex-direction: column; gap: 14px;">
+        <div>
+          <div style="font-size: 12px; font-weight: 700; color: #475569; margin-bottom: 6px;" data-i18n="modal.newPreset">ขนาดแนะนำ (Presets):</div>
+          <div class="new-preset-row">
+            <button type="button" class="new-preset-btn active" data-w="1280" data-h="720">1280 × 720</button>
+            <button type="button" class="new-preset-btn" data-w="1920" data-h="1080">1920 × 1080</button>
+            <button type="button" class="new-preset-btn" data-w="800" data-h="600">800 × 600</button>
+            <button type="button" class="new-preset-btn" data-w="1080" data-h="1080">1080 × 1080</button>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <label style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: #334155;">
+            <span data-i18n="modal.newWidth">ความกว้าง (Width px)</span>
+            <input type="number" id="input-new-width" min="100" max="4000" value="1280" class="styled-select" style="width: 100%; padding: 8px 10px;">
+          </label>
+          <label style="display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: #334155;">
+            <span data-i18n="modal.newHeight">ความสูง (Height px)</span>
+            <input type="number" id="input-new-height" min="100" max="4000" value="720" class="styled-select" style="width: 100%; padding: 8px 10px;">
+          </label>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <span style="font-size: 12px; font-weight: 700; color: #334155; white-space: nowrap;" data-i18n="modal.newBg">สีพื้นหลัง:</span>
+          <select id="select-new-bg" class="styled-select" style="flex: 1; padding: 7px 10px;">
+            <option value="transparent" data-i18n="modal.newBgTransparent" selected>โปร่งใส / พื้นหลังปกติ (Transparent)</option>
+            <option value="#FFFFFF" data-i18n="modal.newBgWhite">สีขาว (White)</option>
+            <option value="#0F172A" data-i18n="modal.newBgDark">สีเข้ม (Dark Slate)</option>
+            <option value="custom" data-i18n="modal.newBgCustom">เลือกสีเอง (Custom)...</option>
+          </select>
+          <input type="color" id="input-new-bg-color" value="#EFF6FF" style="display: none; width: 38px; height: 34px; border: 1px solid #CBD5E1; border-radius: 8px; cursor: pointer;">
+        </div>
+      </div>
+      <div class="modal-footer" style="padding: 12px 20px; border-top: 1px solid #E2E8F0; display: flex; justify-content: flex-end; gap: 8px;">
+        <button class="btn btn-ghost" id="btn-cancel-new-image" data-i18n="modal.newCancel">ยกเลิก</button>
+        <button class="btn btn-primary" id="btn-confirm-new-image" data-i18n="modal.newCreate">✨ สร้างหน้าใหม่</button>
       </div>
     </div>
   </div>

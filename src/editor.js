@@ -34,11 +34,18 @@ class SnapJorEditor {
     this.magnifyScale = 2.0;
     this.magnifyShape = 'circle';
     this.cutoutStyle = 'torn';
+    this.stepStyle = localStorage.getItem('snapjor_step_style') || 'circle';
+    const savedAngle = parseFloat(localStorage.getItem('snapjor_step_angle'));
+    this.stepAngle = Number.isNaN(savedAngle) ? 0 : savedAngle;
+    this.aimingStep = null;
+    this.aimingStepOrigin = null;
+    this.activeSticker = { kind: 'emoji', value: '✅', bgColor: '#10B981', textColor: '#FFFFFF' };
 
     // Viewport Zoom & Pan
     this.zoom = 1.0;
     this.panX = 0;
     this.panY = 0;
+    this.userAdjustedZoom = false;
     this.isPanning = false;
     this.isSpacePressed = false;
     this.startPanX = 0;
@@ -56,32 +63,102 @@ class SnapJorEditor {
 
     // Event listeners
     this.setupEvents();
+    this.setupCanvasScrollbars();
   }
 
   // Load a screenshot image into the editor, optionally restoring annotations, step number & core bounds
   loadImage(imageSource, restoredAnnotations = null, restoredStepNumber = null, restoredMeta = null) {
     const img = new Image();
     img.onload = () => {
-      this.bgImage = img;
-      this.isPlainBackdrop = false;
-      if (restoredMeta && restoredMeta.coreImage && restoredMeta.coreBounds) {
-        this.coreImage = restoredMeta.coreImage;
-        this.coreBounds = { ...restoredMeta.coreBounds };
-        this.manualMargin = { ...(restoredMeta.manualMargin || { top: 0, right: 0, bottom: 0, left: 0 }) };
-      } else {
-        this.coreImage = img;
-        this.coreBounds = { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight };
+      const asMovableLayer = !!(restoredMeta && restoredMeta.asMovableLayer);
+      if (asMovableLayer) {
+        const bgCanvas = document.createElement('canvas');
+        bgCanvas.width = img.naturalWidth;
+        bgCanvas.height = img.naturalHeight;
+        this.bgImage = bgCanvas;
+        this.isPlainBackdrop = true;
+        this.canvasBgColor = 'transparent';
+        this.minCanvasWidth = 0;
+        this.minCanvasHeight = 0;
+        this.coreImage = null;
+        this.coreBounds = null;
         this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
+        this.canvas.width = img.naturalWidth;
+        this.canvas.height = img.naturalHeight;
+        const movableLayer = new ImageAnnotation(0, 0, img.naturalWidth, img.naturalHeight, img, {
+          isBaseLayer: true,
+          shadow: false
+        });
+        this.annotations = [movableLayer];
+        this.history = [];
+        this.redoStack = [];
+        this.selectedAnnotation = (this.activeTool === 'select') ? movableLayer : null;
+        if (this.selectedAnnotation) this.selectedAnnotation.selected = true;
+        this.stepNumber = (typeof restoredStepNumber === 'number' && restoredStepNumber > 0) ? restoredStepNumber : 1;
+      } else {
+        const hasRestoredPlain = !!(restoredMeta && typeof restoredMeta.isPlainBackdrop === 'boolean');
+        const hasRestoredBg = !!(restoredMeta && restoredMeta.canvasBgColor !== undefined);
+        const backdropInfo = (!hasRestoredPlain || !hasRestoredBg) ? this.detectCanvasBackdrop(img) : null;
+
+        this.isPlainBackdrop = hasRestoredPlain ? restoredMeta.isPlainBackdrop : backdropInfo.isPlainBackdrop;
+        this.canvasBgColor = hasRestoredBg ? restoredMeta.canvasBgColor : backdropInfo.bgColor;
+        this.minCanvasWidth = (restoredMeta && typeof restoredMeta.minCanvasWidth === 'number')
+          ? restoredMeta.minCanvasWidth
+          : (this.isPlainBackdrop ? img.naturalWidth : 0);
+        this.minCanvasHeight = (restoredMeta && typeof restoredMeta.minCanvasHeight === 'number')
+          ? restoredMeta.minCanvasHeight
+          : (this.isPlainBackdrop ? img.naturalHeight : 0);
+
+        const targetW = (restoredMeta && restoredMeta.canvasWidth > 0) ? restoredMeta.canvasWidth : img.naturalWidth;
+        const targetH = (restoredMeta && restoredMeta.canvasHeight > 0) ? restoredMeta.canvasHeight : img.naturalHeight;
+
+        if (this.isPlainBackdrop) {
+          const bgCanvas = document.createElement('canvas');
+          bgCanvas.width = targetW;
+          bgCanvas.height = targetH;
+          const bgCtx = bgCanvas.getContext('2d');
+          this.fillCanvasBackground(bgCtx, this.canvasBgColor || 'transparent', targetW, targetH);
+          this.bgImage = bgCanvas;
+          this.coreImage = null;
+          this.coreBounds = null;
+          this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
+        } else if (restoredMeta && restoredMeta.coreBounds) {
+          this.coreImage = restoredMeta.coreImage || img;
+          this.coreBounds = { ...restoredMeta.coreBounds };
+          this.manualMargin = { ...(restoredMeta.manualMargin || { top: 0, right: 0, bottom: 0, left: 0 }) };
+          const offCanvas = document.createElement('canvas');
+          offCanvas.width = targetW;
+          offCanvas.height = targetH;
+          const offCtx = offCanvas.getContext('2d');
+          this.fillCanvasBackground(offCtx, this.canvasBgColor || '#FFFFFF', targetW, targetH);
+          offCtx.drawImage(
+            this.coreImage,
+            this.coreBounds.x,
+            this.coreBounds.y,
+            this.coreBounds.width,
+            this.coreBounds.height
+          );
+          this.bgImage = offCanvas;
+        } else {
+          this.bgImage = img;
+          this.coreImage = img;
+          this.coreBounds = { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight };
+          this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
+        }
+        this.canvas.width = targetW;
+        this.canvas.height = targetH;
+        this.annotations = Array.isArray(restoredAnnotations)
+          ? restoredAnnotations.map(a => {
+              const inst = this.cloneOrReconstructAnnotation(a);
+              if (inst) inst.selected = false;
+              return inst;
+            }).filter(Boolean)
+          : [];
+        this.history = [];
+        this.redoStack = [];
+        this.selectedAnnotation = null;
+        this.stepNumber = (typeof restoredStepNumber === 'number' && restoredStepNumber > 0) ? restoredStepNumber : 1;
       }
-      this.canvas.width = img.naturalWidth;
-      this.canvas.height = img.naturalHeight;
-      this.annotations = Array.isArray(restoredAnnotations)
-        ? restoredAnnotations.map(a => this.cloneOrReconstructAnnotation(a)).filter(Boolean)
-        : [];
-      this.history = [];
-      this.redoStack = [];
-      this.selectedAnnotation = null;
-      this.stepNumber = (typeof restoredStepNumber === 'number' && restoredStepNumber > 0) ? restoredStepNumber : 1;
 
       // Update badge
       const resBadge = document.getElementById('badge-resolution');
@@ -89,21 +166,74 @@ class SnapJorEditor {
         resBadge.textContent = `${this.canvas.width} × ${this.canvas.height} px`;
       }
 
-      this.syncCanvasToContentBounds(24, false);
+      if (!asMovableLayer && !(restoredMeta && restoredMeta.preserveExactCanvas)) {
+        this.syncCanvasToContentBounds(24, false);
+      }
       this.updateStepUI();
       this.updateSelectionUI();
-      this.saveState();
+      this.saveState(true);
       this.fitToScreen();
       this.render();
 
-      // Trigger UI callback
+      // Trigger UI callback (clears loading guard before persisting asMovableLayer project state!)
       if (this.onImageLoaded) this.onImageLoaded(img);
+      if (asMovableLayer && this.onStateChanged) this.onStateChanged();
+    };
+    img.onerror = () => {
+      if (this.onImageLoaded) this.onImageLoaded(null);
     };
 
     if (typeof imageSource === 'string') {
       img.src = imageSource;
     } else if (imageSource instanceof HTMLImageElement || imageSource instanceof HTMLCanvasElement) {
       img.src = imageSource.src || imageSource.toDataURL();
+    }
+  }
+
+  // Detect whether a loaded image is a blank backdrop (transparent or solid color) so pasting layers keeps clean layout
+  detectCanvasBackdrop(img) {
+    try {
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+      if (!w || !h) return { isPlainBackdrop: false, bgColor: '#FFFFFF' };
+      const size = 8;
+      const probe = document.createElement('canvas');
+      probe.width = size;
+      probe.height = size;
+      const pCtx = probe.getContext('2d', { willReadFrequently: true });
+      pCtx.drawImage(img, 0, 0, w, h, 0, 0, size, size);
+      const data = pCtx.getImageData(0, 0, size, size).data;
+      const total = size * size;
+
+      let allTransparent = true;
+      let uniform = true;
+      const r0 = data[0], g0 = data[1], b0 = data[2], a0 = data[3];
+      for (let i = 0; i < total; i++) {
+        const off = i * 4;
+        if (data[off + 3] >= 8) allTransparent = false;
+        if (
+          Math.abs(data[off] - r0) > 2 ||
+          Math.abs(data[off + 1] - g0) > 2 ||
+          Math.abs(data[off + 2] - b0) > 2 ||
+          Math.abs(data[off + 3] - a0) > 4
+        ) {
+          uniform = false;
+        }
+      }
+
+      if (allTransparent) {
+        return { isPlainBackdrop: true, bgColor: 'transparent' };
+      }
+      if (uniform && a0 >= 245) {
+        const toHex = (n) => n.toString(16).padStart(2, '0');
+        return { isPlainBackdrop: true, bgColor: `#${toHex(r0)}${toHex(g0)}${toHex(b0)}` };
+      }
+
+      const cornerIdx = [0, size - 1, size * (size - 1), total - 1];
+      const allCornersTransparent = cornerIdx.every((idx) => data[idx * 4 + 3] < 8);
+      return { isPlainBackdrop: false, bgColor: allCornersTransparent ? 'transparent' : '#FFFFFF' };
+    } catch (_) {
+      return { isPlainBackdrop: false, bgColor: '#FFFFFF' };
     }
   }
 
@@ -132,12 +262,20 @@ class SnapJorEditor {
             a
           );
           break;
-        case 'rect':
-          inst = new RectAnnotation(a.x, a.y, a.w, a.h, a);
+        case 'rect': {
+          const rw = a.width !== undefined ? a.width : a.w;
+          const rh = a.height !== undefined ? a.height : a.h;
+          inst = new RectAnnotation(a.x, a.y, rw, rh, a);
           break;
-        case 'ellipse':
-          inst = new EllipseAnnotation(a.x, a.y, a.w, a.h, a);
+        }
+        case 'ellipse': {
+          const rx = a.rx !== undefined ? a.rx : ((a.width !== undefined ? a.width : a.w) / 2);
+          const ry = a.ry !== undefined ? a.ry : ((a.height !== undefined ? a.height : a.h) / 2);
+          const cx = a.cx !== undefined ? a.cx : (a.x + rx);
+          const cy = a.cy !== undefined ? a.cy : (a.y + ry);
+          inst = new EllipseAnnotation(cx, cy, rx, ry, a);
           break;
+        }
         case 'pen':
           inst = new PenAnnotation(a.points, a);
           break;
@@ -147,31 +285,126 @@ class SnapJorEditor {
         case 'text':
           inst = new TextAnnotation(a.x, a.y, a.text, a);
           break;
-        case 'blur':
-          inst = new BlurAnnotation(a.x, a.y, a.w, a.h, a);
+        case 'blur': {
+          const bw = a.width !== undefined ? a.width : a.w;
+          const bh = a.height !== undefined ? a.height : a.h;
+          inst = new BlurAnnotation(a.x, a.y, bw, bh, a);
           break;
+        }
         case 'magnify':
           inst = new MagnifyAnnotation(a.x, a.y, a.radius, a);
           break;
-        case 'image_layer':
-          inst = new ImageAnnotation(a.x, a.y, a.width, a.height, a.img || a.dataUrl, a);
+        case 'image_layer': {
+          const src = a.img || a.dataUrl;
+          inst = new ImageAnnotation(a.x, a.y, a.width, a.height, src, a);
+          if (inst.img instanceof HTMLImageElement && !inst.img.complete) {
+            inst.img.onload = () => { this.render(); };
+          }
+          break;
+        }
+        case 'sticker':
+          inst = new StickerAnnotation(a.x, a.y, a);
           break;
         default:
           return null;
       }
-      return Object.assign(inst, a);
+      const hydrated = Object.assign(inst, a);
+      // Never overwrite newly created HTMLImageElement with null/plain object from JSON
+      if (a.type === 'image_layer' && !(hydrated.img instanceof HTMLImageElement || hydrated.img instanceof HTMLCanvasElement)) {
+        hydrated.img = new Image();
+        hydrated.img.onload = () => { this.render(); };
+        if (hydrated.dataUrl) hydrated.img.src = hydrated.dataUrl;
+      }
+      hydrated.selected = false;
+      return hydrated;
     } catch (err) {
       console.warn('Failed to reconstruct annotation:', a, err);
       return null;
     }
   }
 
+  // Serialize an annotation into clean JSON-safe data for disk persistence across app restarts
+  serializeAnnotationForDisk(a) {
+    if (!a) return null;
+    const out = {};
+    for (const key of Object.keys(a)) {
+      if (key === 'img' || key === 'selected' || key === 'isEditing') continue;
+      const val = a[key];
+      if (typeof val === 'function') continue;
+      out[key] = val;
+    }
+    if (a.type === 'image_layer') {
+      let dataUrl = a._cachedDataUrl || a.dataUrl || '';
+      if (!dataUrl && a.img) {
+        try {
+          if (a.img instanceof HTMLCanvasElement) {
+            dataUrl = a.img.toDataURL('image/png');
+          } else if (a.img instanceof HTMLImageElement && a.img.src && a.img.src.startsWith('data:')) {
+            dataUrl = a.img.src;
+          } else if (a.img instanceof HTMLImageElement && a.img.naturalWidth > 0) {
+            const c = document.createElement('canvas');
+            c.width = a.img.naturalWidth;
+            c.height = a.img.naturalHeight;
+            c.getContext('2d').drawImage(a.img, 0, 0);
+            dataUrl = c.toDataURL('image/png');
+          }
+          if (dataUrl) a._cachedDataUrl = dataUrl;
+        } catch (_) {}
+      }
+      out.dataUrl = dataUrl;
+    }
+    return out;
+  }
+
+  // Export full editable project state (layers, annotations, background color/gradient, margins) for disk persistence
+  exportProjectState() {
+    if (!this.bgImage) return null;
+    const mm = this.manualMargin || { top: 0, right: 0, bottom: 0, left: 0 };
+    const hasMargin = !!(mm.top || mm.right || mm.bottom || mm.left);
+    const hasCustomBg = !!(this.canvasBgColor && this.canvasBgColor !== '#FFFFFF');
+    const hasAnnotations = Array.isArray(this.annotations) && this.annotations.length > 0;
+
+    if (!this.isPlainBackdrop && !hasAnnotations && !hasCustomBg && !hasMargin) {
+      return null;
+    }
+
+    const serializedAnnotations = (this.annotations || [])
+      .map(a => this.serializeAnnotationForDisk(a))
+      .filter(Boolean);
+
+    // Avoid redundant baseDataUrl re-encoding if cached on coreImage/bgImage
+    const srcImg = (!this.isPlainBackdrop && this.coreImage) ? this.coreImage : null;
+    let baseDataUrl = null;
+    if (srcImg) {
+      baseDataUrl = srcImg._cachedDataUrl || (srcImg.src && srcImg.src.startsWith('data:') ? srcImg.src : this.getBaseImageDataUrl());
+      if (baseDataUrl) srcImg._cachedDataUrl = baseDataUrl;
+    }
+
+    return {
+      version: 1,
+      canvasWidth: this.canvas.width,
+      canvasHeight: this.canvas.height,
+      canvasBgColor: this.canvasBgColor || 'transparent',
+      isPlainBackdrop: !!this.isPlainBackdrop,
+      minCanvasWidth: this.minCanvasWidth || 0,
+      minCanvasHeight: this.minCanvasHeight || 0,
+      stepNumber: this.stepNumber || 1,
+      manualMargin: { ...mm },
+      coreBounds: this.coreBounds ? { ...this.coreBounds } : null,
+      baseDataUrl,
+      annotations: serializedAnnotations
+    };
+  }
+
   // Get raw clean background image data URL (prefer original unpadded coreImage so auto-shrink never bakes white margins)
   getBaseImageDataUrl() {
     const srcImg = (!this.isPlainBackdrop && this.coreImage) ? this.coreImage : this.bgImage;
     if (!srcImg) return null;
+    if (srcImg._cachedDataUrl) return srcImg._cachedDataUrl;
     if (srcImg instanceof HTMLCanvasElement) {
-      return srcImg.toDataURL('image/png');
+      const url = srcImg.toDataURL('image/png');
+      srcImg._cachedDataUrl = url;
+      return url;
     }
     return srcImg.src || null;
   }
@@ -197,14 +430,16 @@ class SnapJorEditor {
     bgCanvas.width = width;
     bgCanvas.height = height;
     const bgCtx = bgCanvas.getContext('2d');
-    bgCtx.fillStyle = (bgColor && bgColor !== 'transparent') ? bgColor : '#FFFFFF';
-    bgCtx.fillRect(0, 0, width, height);
+    this.canvasBgColor = bgColor || 'transparent';
+    this.fillCanvasBackground(bgCtx, this.canvasBgColor, width, height);
 
     this.bgImage = bgCanvas;
     this.coreImage = null;
     this.coreBounds = null;
     this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
     this.isPlainBackdrop = true;
+    this.minCanvasWidth = width;
+    this.minCanvasHeight = height;
     this.canvas.width = width;
     this.canvas.height = height;
     this.annotations = [];
@@ -225,8 +460,21 @@ class SnapJorEditor {
     if (this.onImageLoaded) this.onImageLoaded();
   }
 
+  // Coalesce high-frequency mousemove redraws into display vsync (silky 60fps+ on high-DPI mice!)
+  scheduleCanvasRender() {
+    if (this._rafRenderId) return;
+    this._rafRenderId = requestAnimationFrame(() => {
+      this._rafRenderId = null;
+      this.render();
+    });
+  }
+
   // Render everything onto canvas
   render() {
+    if (this._rafRenderId) {
+      cancelAnimationFrame(this._rafRenderId);
+      this._rafRenderId = null;
+    }
     if (!this.bgImage) return;
 
     const ctx = this.ctx;
@@ -390,7 +638,7 @@ class SnapJorEditor {
     window.addEventListener('mouseup', (e) => this.onMouseUp(e));
     this.canvas.addEventListener('dblclick', (e) => this.onDoubleClick(e));
 
-    // Pan with Middle Click or Space + Left Click
+    // Pan with Middle Click or Space + Left Click; clicking empty viewport area clears selection
     this.viewport.addEventListener('mousedown', (e) => {
       if (e.button === 1 || (e.button === 0 && this.isSpacePressed)) {
         this.isPanning = true;
@@ -399,6 +647,9 @@ class SnapJorEditor {
         this.viewport.style.cursor = 'grabbing';
         this.canvas.style.cursor = 'grabbing';
         e.preventDefault();
+      } else if (e.button === 0 && e.target === this.viewport && this.selectedAnnotation) {
+        this.deselectAll();
+        this.render();
       }
     });
 
@@ -562,24 +813,52 @@ class SnapJorEditor {
         this.deselectAll();
         this.render();
         this.updateSelectionUI();
-        if (this.activeTool === 'text' || this.activeTool === 'callout') {
+        if (this.activeTool === 'text' || this.activeTool === 'callout' || this.activeTool === 'sticker') {
           return;
         }
       }
     }
 
-    // 2. STEP TOOL (Click to place numbered badge)
+    // 2. STEP TOOL (Click to stamp instantly OR click-and-drag to aim teardrop/arrow pointer 360° live!)
     if (this.activeTool === 'step') {
       const step = new StepAnnotation(x, y, this.stepNumber, {
         color: this.color,
-        strokeWidth: this.strokeWidth
+        strokeWidth: this.strokeWidth,
+        stepStyle: this.stepStyle,
+        angle: this.stepAngle
       });
       this.annotations.push(step);
       this.stepNumber++;
       this.updateStepUI();
+      if (step.hasPointerTip()) {
+        this.aimingStep = step;
+        this.aimingStepOrigin = { x, y };
+        this.render();
+      } else {
+        this.syncCanvasToContentBounds(20);
+        this.saveState();
+        this.render();
+      }
+      return;
+    }
+
+    // 2.5 STICKER / STAMP TOOL (Issue #7: Click to place crisp Emoji or QA Status Badge!)
+    if (this.activeTool === 'sticker') {
+      const sticker = new StickerAnnotation(x, y, {
+        kind: this.activeSticker.kind || 'emoji',
+        value: this.activeSticker.value || '✅',
+        bgColor: this.activeSticker.bgColor || this.color || '#10B981',
+        textColor: this.activeSticker.textColor || '#FFFFFF',
+        size: Math.max(28, 28 + (this.strokeWidth * 4))
+      });
+      this.deselectAll();
+      sticker.selected = true;
+      this.selectedAnnotation = sticker;
+      this.annotations.push(sticker);
       this.syncCanvasToContentBounds(20);
       this.saveState();
       this.render();
+      this.updateSelectionUI();
       return;
     }
 
@@ -641,6 +920,20 @@ class SnapJorEditor {
     this.currentX = x;
     this.currentY = y;
 
+    // Live aim while click-dragging a pointer/arrow-tag Step badge (360° direction + tip length!)
+    if (this.aimingStep) {
+      const dist = Math.hypot(x - this.aimingStepOrigin.x, y - this.aimingStepOrigin.y);
+      if (dist > 8) {
+        this.aimingStep.angle = Math.atan2(y - this.aimingStep.y, x - this.aimingStep.x);
+        const r = Math.max(8, this.aimingStep.radius);
+        const baseScale = this.aimingStep.stepStyle === 'arrow-tag' ? (dist / r - 0.35) : (dist / r);
+        this.aimingStep.tipScale = Math.max(1.36, Math.min(2.65, baseScale));
+        this.stepAngle = this.aimingStep.angle;
+        this.scheduleCanvasRender();
+      }
+      return;
+    }
+
     // Moving or resizing selected annotation
     if (this.isDraggingSelected && this.selectedAnnotation) {
       if (this.activeResizeHandle && typeof this.selectedAnnotation.resizeByHandle === 'function') {
@@ -653,7 +946,7 @@ class SnapJorEditor {
         this.startY = y;
       }
 
-      this.render();
+      this.scheduleCanvasRender();
       return;
     }
 
@@ -695,7 +988,7 @@ class SnapJorEditor {
       if (this.activeTool === 'pen' || this.activeTool === 'highlighter') {
         this.tempPoints.push({ x, y });
       }
-      this.render();
+      this.scheduleCanvasRender();
     }
   }
 
@@ -704,6 +997,16 @@ class SnapJorEditor {
       this.isPanning = false;
       this.viewport.style.cursor = this.isSpacePressed ? 'grab' : 'default';
       this.canvas.style.cursor = this.isSpacePressed ? 'grab' : (this.activeTool === 'select' ? 'default' : 'crosshair');
+      return;
+    }
+
+    if (this.aimingStep) {
+      try { localStorage.setItem('snapjor_step_angle', String(this.stepAngle)); } catch (_) { }
+      this.aimingStep = null;
+      this.aimingStepOrigin = null;
+      this.syncCanvasToContentBounds(20);
+      this.saveState();
+      this.render();
       return;
     }
 
@@ -1149,7 +1452,7 @@ class SnapJorEditor {
   }
 
   // State / Undo / Redo
-  saveState() {
+  saveState(silent = false) {
     // Clone serialized annotations list (deep-copy points so Undo/Redo never drifts)
     const snapshot = this.annotations.map(a => this.cloneAnnotation(a));
     this.history.push({
@@ -1159,6 +1462,8 @@ class SnapJorEditor {
       coreImage: this.coreImage,
       coreBounds: this.coreBounds ? { ...this.coreBounds } : null,
       manualMargin: this.manualMargin ? { ...this.manualMargin } : { top: 0, right: 0, bottom: 0, left: 0 },
+      canvasBgColor: this.canvasBgColor || '#FFFFFF',
+      isPlainBackdrop: !!this.isPlainBackdrop,
       width: this.canvas.width,
       height: this.canvas.height
     });
@@ -1166,7 +1471,7 @@ class SnapJorEditor {
     if (this.history.length > 50) this.history.shift();
     this.redoStack = [];
     this.updateUndoRedoUI();
-    if (this.onStateChanged) this.onStateChanged();
+    if (!silent && this.onStateChanged) this.onStateChanged();
   }
 
   undo() {
@@ -1182,6 +1487,8 @@ class SnapJorEditor {
       this.coreImage = prevState.coreImage || null;
       this.coreBounds = prevState.coreBounds ? { ...prevState.coreBounds } : null;
       this.manualMargin = prevState.manualMargin ? { ...prevState.manualMargin } : { top: 0, right: 0, bottom: 0, left: 0 };
+      if (prevState.canvasBgColor !== undefined) this.canvasBgColor = prevState.canvasBgColor;
+      if (prevState.isPlainBackdrop !== undefined) this.isPlainBackdrop = prevState.isPlainBackdrop;
       this.canvas.width = prevState.width || this.canvas.width;
       this.canvas.height = prevState.height || this.canvas.height;
       const resBadge = document.getElementById('badge-resolution');
@@ -1190,7 +1497,7 @@ class SnapJorEditor {
     this.selectedAnnotation = null;
     this.updateStepUI();
     this.updateUndoRedoUI();
-    this.fitToScreen();
+    this.applyTransform();
     this.render();
     if (this.onStateChanged) this.onStateChanged();
   }
@@ -1207,6 +1514,8 @@ class SnapJorEditor {
       this.coreImage = nextState.coreImage || null;
       this.coreBounds = nextState.coreBounds ? { ...nextState.coreBounds } : null;
       this.manualMargin = nextState.manualMargin ? { ...nextState.manualMargin } : { top: 0, right: 0, bottom: 0, left: 0 };
+      if (nextState.canvasBgColor !== undefined) this.canvasBgColor = nextState.canvasBgColor;
+      if (nextState.isPlainBackdrop !== undefined) this.isPlainBackdrop = nextState.isPlainBackdrop;
       this.canvas.width = nextState.width || this.canvas.width;
       this.canvas.height = nextState.height || this.canvas.height;
       const resBadge = document.getElementById('badge-resolution');
@@ -1215,13 +1524,14 @@ class SnapJorEditor {
     this.selectedAnnotation = null;
     this.updateStepUI();
     this.updateUndoRedoUI();
-    this.fitToScreen();
+    this.applyTransform();
     this.render();
     if (this.onStateChanged) this.onStateChanged();
   }
 
   // Zoom controls
   setZoom(zoomFactor) {
+    this.userAdjustedZoom = true;
     this.zoom = Math.max(0.08, Math.min(6.0, zoomFactor));
     this.applyTransform();
   }
@@ -1239,6 +1549,7 @@ class SnapJorEditor {
     const canvasX = (mouseX - this.panX) / oldZoom;
     const canvasY = (mouseY - this.panY) / oldZoom;
 
+    this.userAdjustedZoom = true;
     this.zoom = newZoom;
     this.panX = Math.round(mouseX - (canvasX * newZoom));
     this.panY = Math.round(mouseY - (canvasY * newZoom));
@@ -1256,6 +1567,7 @@ class SnapJorEditor {
 
   fitToScreen() {
     if (!this.bgImage) return;
+    this.userAdjustedZoom = false;
     const viewportW = this.viewport.clientWidth - 40;
     const viewportH = this.viewport.clientHeight - 40;
     const canvasW = this.canvas.width || (this.bgImage.naturalWidth || this.bgImage.width || 800);
@@ -1276,6 +1588,143 @@ class SnapJorEditor {
     const labelZoom = document.getElementById('label-zoom');
     if (labelZoom) {
       labelZoom.textContent = `${Math.round(this.zoom * 100)}%`;
+    }
+    this.scheduleScrollbarUpdate();
+  }
+
+  scheduleScrollbarUpdate() {
+    if (this._rafScrollbarId) return;
+    this._rafScrollbarId = requestAnimationFrame(() => {
+      this._rafScrollbarId = null;
+      this.updateScrollbars();
+    });
+  }
+
+  // Synced Horizontal & Vertical Canvas Scrollbars (for zoomed, ultra-wide, or ultra-tall captures)
+  setupCanvasScrollbars() {
+    this.sbX = document.getElementById('canvas-scrollbar-x');
+    this.sbY = document.getElementById('canvas-scrollbar-y');
+    this.sbThumbX = document.getElementById('canvas-scrollbar-thumb-x');
+    this.sbThumbY = document.getElementById('canvas-scrollbar-thumb-y');
+    if (!this.sbX || !this.sbY || !this.sbThumbX || !this.sbThumbY) return;
+
+    this._sbDrag = null;
+
+    const getScrollMetrics = (axis) => {
+      const vpSize = axis === 'x' ? this.viewport.clientWidth : this.viewport.clientHeight;
+      const scaledSize = (axis === 'x' ? this.canvas.width : this.canvas.height) * this.zoom;
+      const pan = axis === 'x' ? this.panX : this.panY;
+      const pad = 48;
+      const baseMaxPan = Math.max(0, (scaledSize - vpSize) / 2 + pad);
+      const range = Math.max(baseMaxPan, Math.abs(pan));
+      const trackEl = axis === 'x' ? this.sbX : this.sbY;
+      const trackSize = axis === 'x' ? trackEl.clientWidth : trackEl.clientHeight;
+      const virtualContent = Math.max(vpSize, scaledSize + pad * 2, vpSize + range * 2);
+      const thumbSize = Math.max(36, Math.min(trackSize, (vpSize / virtualContent) * trackSize));
+      const travel = Math.max(1, trackSize - thumbSize);
+      const t = range > 0 ? Math.max(0, Math.min(1, (range - pan) / (2 * range))) : 0.5;
+      return { vpSize, scaledSize, pan, range, trackSize, thumbSize, travel, t };
+    };
+
+    const startThumbDrag = (axis, e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const m = getScrollMetrics(axis);
+      if (m.range <= 0) return;
+      const trackEl = axis === 'x' ? this.sbX : this.sbY;
+      trackEl.classList.add('dragging');
+      this._sbDrag = {
+        axis,
+        startClient: axis === 'x' ? e.clientX : e.clientY,
+        startT: m.t,
+        range: m.range,
+        travel: m.travel
+      };
+    };
+
+    const jumpTrack = (axis, e) => {
+      if (e.target === this.sbThumbX || e.target === this.sbThumbY) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const m = getScrollMetrics(axis);
+      if (m.range <= 0) return;
+      const trackEl = axis === 'x' ? this.sbX : this.sbY;
+      const rect = trackEl.getBoundingClientRect();
+      const clickPos = axis === 'x' ? (e.clientX - rect.left) : (e.clientY - rect.top);
+      const targetT = Math.max(0, Math.min(1, (clickPos - m.thumbSize / 2) / m.travel));
+      const nextPan = Math.round(m.range - targetT * 2 * m.range);
+      if (axis === 'x') this.panX = nextPan;
+      else this.panY = nextPan;
+      this.applyTransform();
+    };
+
+    this.sbThumbX.addEventListener('mousedown', (e) => startThumbDrag('x', e));
+    this.sbThumbY.addEventListener('mousedown', (e) => startThumbDrag('y', e));
+    this.sbX.addEventListener('mousedown', (e) => jumpTrack('x', e));
+    this.sbY.addEventListener('mousedown', (e) => jumpTrack('y', e));
+
+    window.addEventListener('mousemove', (e) => {
+      if (!this._sbDrag) return;
+      const d = this._sbDrag;
+      const curClient = d.axis === 'x' ? e.clientX : e.clientY;
+      const deltaPx = curClient - d.startClient;
+      const nextT = Math.max(0, Math.min(1, d.startT + (deltaPx / d.travel)));
+      const nextPan = Math.round(d.range - nextT * 2 * d.range);
+      if (d.axis === 'x') this.panX = nextPan;
+      else this.panY = nextPan;
+      this.applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!this._sbDrag) return;
+      this.sbX.classList.remove('dragging');
+      this.sbY.classList.remove('dragging');
+      this._sbDrag = null;
+    });
+
+    window.addEventListener('resize', () => this.updateScrollbars());
+  }
+
+  updateScrollbars() {
+    if (!this.sbX || !this.sbY || !this.sbThumbX || !this.sbThumbY) return;
+    if (!this.bgImage || !this.canvas.width || !this.canvas.height) {
+      this.sbX.classList.remove('visible');
+      this.sbY.classList.remove('visible');
+      return;
+    }
+
+    const vpW = this.viewport.clientWidth;
+    const vpH = this.viewport.clientHeight;
+    const scaledW = this.canvas.width * this.zoom;
+    const scaledH = this.canvas.height * this.zoom;
+    const pad = 48;
+
+    const showX = (scaledW + 16 > vpW) || Math.abs(this.panX) > 4;
+    const showY = (scaledH + 16 > vpH) || Math.abs(this.panY) > 4;
+
+    this.sbX.classList.toggle('visible', showX);
+    this.sbY.classList.toggle('visible', showY);
+
+    if (showX) {
+      const rangeX = Math.max(Math.max(0, (scaledW - vpW) / 2 + pad), Math.abs(this.panX));
+      const trackW = this.sbX.clientWidth || Math.max(100, vpW - 20);
+      const virtualW = Math.max(vpW, scaledW + pad * 2, vpW + rangeX * 2);
+      const thumbW = Math.max(36, Math.min(trackW, (vpW / virtualW) * trackW));
+      const travelX = Math.max(0, trackW - thumbW);
+      const tX = rangeX > 0 ? Math.max(0, Math.min(1, (rangeX - this.panX) / (2 * rangeX))) : 0.5;
+      this.sbThumbX.style.width = Math.round(thumbW) + 'px';
+      this.sbThumbX.style.left = Math.round(tX * travelX) + 'px';
+    }
+
+    if (showY) {
+      const rangeY = Math.max(Math.max(0, (scaledH - vpH) / 2 + pad), Math.abs(this.panY));
+      const trackH = this.sbY.clientHeight || Math.max(100, vpH - 20);
+      const virtualH = Math.max(vpH, scaledH + pad * 2, vpH + rangeY * 2);
+      const thumbH = Math.max(36, Math.min(trackH, (vpH / virtualH) * trackH));
+      const travelY = Math.max(0, trackH - thumbH);
+      const tY = rangeY > 0 ? Math.max(0, Math.min(1, (rangeY - this.panY) / (2 * rangeY))) : 0.5;
+      this.sbThumbY.style.height = Math.round(thumbH) + 'px';
+      this.sbThumbY.style.top = Math.round(tY * travelY) + 'px';
     }
   }
 
@@ -1408,6 +1857,22 @@ class SnapJorEditor {
     return dataUrl;
   }
 
+  // Export only the currently focused/selected image layer cleanly (Snagit-style single-object copy)
+  exportSelectedImageLayerToDataURL(format = 'image/png', quality = 0.95) {
+    const ann = this.selectedAnnotation;
+    if (!ann || ann.type !== 'image_layer' || !ann.img) return null;
+    if (ann.img instanceof HTMLImageElement && !ann.img.complete) return null;
+
+    const w = Math.max(1, Math.round(ann.width || ann.img.naturalWidth || ann.img.width || 1));
+    const h = Math.max(1, Math.round(ann.height || ann.img.naturalHeight || ann.img.height || 1));
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = w;
+    offCanvas.height = h;
+    const offCtx = offCanvas.getContext('2d');
+    offCtx.drawImage(ann.img, 0, 0, w, h);
+    return offCanvas.toDataURL(format, quality);
+  }
+
   // Merge another image onto the current canvas (Vertical or Horizontal)
   mergeImage(newImageSource, direction = 'bottom', gap = 0, bgColor = '#FFFFFF') {
     return new Promise((resolve, reject) => {
@@ -1502,13 +1967,12 @@ class SnapJorEditor {
     const w = this.bgImage.naturalWidth || this.bgImage.width || this.canvas.width;
     const h = this.bgImage.naturalHeight || this.bgImage.height || this.canvas.height;
 
-    // Create a neutral clean background for the canvas
+    // Create a clean background matching current canvasBgColor (preserves transparency!)
     const bgCanvas = document.createElement('canvas');
     bgCanvas.width = this.canvas.width;
     bgCanvas.height = this.canvas.height;
     const bgCtx = bgCanvas.getContext('2d');
-    bgCtx.fillStyle = '#FFFFFF';
-    bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+    this.fillCanvasBackground(bgCtx, this.canvasBgColor || 'transparent', bgCanvas.width, bgCanvas.height);
 
     const oldBg = this.bgImage;
     this.bgImage = bgCanvas;
@@ -1533,15 +1997,22 @@ class SnapJorEditor {
           return;
         }
 
-        // When adding an image layer, promote base screenshot as well so ALL images are movable
+        const wasFreshBlankCanvas = this.isPlainBackdrop && this.annotations.length === 0;
+
+        // When adding an image layer onto a real screenshot, promote base screenshot so ALL images are movable
+        // (For New Blank Image canvases, isPlainBackdrop is already true so no phantom empty base layer is created!)
         this.promoteBgImageToLayer();
 
         // Keep 1:1 original natural resolution so layered images match perfectly in size!
         const w = width || img.naturalWidth;
         const h = height || img.naturalHeight;
 
-        const posX = x !== undefined ? x : Math.max(20, Math.round((this.canvas.width - w) / 2));
-        const posY = y !== undefined ? y : Math.max(20, Math.round((this.canvas.height - h) / 2));
+        const existingLayersCount = this.annotations.filter(a => a.type === 'image_layer').length;
+        const offsetCascade = (x === undefined && y === undefined && existingLayersCount > 0)
+          ? Math.min(120, existingLayersCount * 24)
+          : 0;
+        const posX = x !== undefined ? x : Math.max(24, Math.round((this.canvas.width - w) / 2) + offsetCascade);
+        const posY = y !== undefined ? y : Math.max(24, Math.round((this.canvas.height - h) / 2) + offsetCascade);
 
         const layer = new ImageAnnotation(posX, posY, w, h, img, { shadow: true });
         this.deselectAll();
@@ -1549,8 +2020,11 @@ class SnapJorEditor {
         this.selectedAnnotation = layer;
         this.annotations.push(layer);
 
-        // Auto-expand canvas if placed layer extends beyond current canvas boundaries (with 60px padding)
-        this.autoExpandCanvasIfNeeded(60);
+        // Auto-fit canvas around pasted layer (expands if larger, never balloons infinitely!)
+        this.syncCanvasToContentBounds(36, false, true);
+        if (wasFreshBlankCanvas && !this.userAdjustedZoom) {
+          this.fitToScreen();
+        }
 
         // Switch tool to select so user can immediately move / resize it
         this.activeTool = 'select';
@@ -1559,6 +2033,8 @@ class SnapJorEditor {
           document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
           selBtn.classList.add('active');
         }
+        const toolSelect = document.getElementById('select-active-tool');
+        if (toolSelect) toolSelect.value = 'select';
 
         this.saveState();
         this.render();
@@ -1731,20 +2207,24 @@ class SnapJorEditor {
   }
 
   /**
-   * Non-Destructive Bi-Directional Canvas Auto-Fit (Expands when an annotation sticks out,
-   * AND automatically shrinks excess white margin right back when annotations move inside!)
+   * Smart Bi-Directional Canvas Bounds Sync (Issue #8):
+   * - Expands cleanly when layers/annotations extend outside the frame.
+   * - Automatically re-packs & shrinks excess empty space when moved back or deleted (never balloons infinitely!).
+   * - Keeps the user's exact Zoom % AND visual screen position locked (zero jumping / zero zoom-reset!).
    */
-  syncCanvasToContentBounds(padding = 24, refitZoom = true) {
+  syncCanvasToContentBounds(padding = 24, refitZoom = false, allowShrink = true) {
     if (!this.bgImage) return false;
     if (this.isPlainBackdrop || !this.coreImage || !this.coreBounds) {
-      return this.autoExpandCanvasIfNeeded(padding);
+      return this.syncPlainBackdropToContent(padding, refitZoom, allowShrink);
     }
 
+    const oldW = this.canvas.width;
+    const oldH = this.canvas.height;
     const mm = this.manualMargin || { top: 0, right: 0, bottom: 0, left: 0 };
-    const baseLeft = this.coreBounds.x - mm.left;
-    const baseTop = this.coreBounds.y - mm.top;
-    const baseRight = this.coreBounds.x + this.coreBounds.width + mm.right;
-    const baseBottom = this.coreBounds.y + this.coreBounds.height + mm.bottom;
+    const baseLeft = allowShrink ? (this.coreBounds.x - mm.left) : Math.min(0, this.coreBounds.x - mm.left);
+    const baseTop = allowShrink ? (this.coreBounds.y - mm.top) : Math.min(0, this.coreBounds.y - mm.top);
+    const baseRight = allowShrink ? (this.coreBounds.x + this.coreBounds.width + mm.right) : Math.max(oldW, this.coreBounds.x + this.coreBounds.width + mm.right);
+    const baseBottom = allowShrink ? (this.coreBounds.y + this.coreBounds.height + mm.bottom) : Math.max(oldH, this.coreBounds.y + this.coreBounds.height + mm.bottom);
 
     let targetLeft = baseLeft;
     let targetTop = baseTop;
@@ -1771,8 +2251,8 @@ class SnapJorEditor {
     const shiftY = -targetTop;
 
     if (
-      Math.abs(newW - this.canvas.width) <= 1 &&
-      Math.abs(newH - this.canvas.height) <= 1 &&
+      Math.abs(newW - oldW) <= 1 &&
+      Math.abs(newH - oldH) <= 1 &&
       Math.abs(shiftX) <= 1 &&
       Math.abs(shiftY) <= 1
     ) {
@@ -1804,8 +2284,7 @@ class SnapJorEditor {
       offCanvas.width = newW;
       offCanvas.height = newH;
       const offCtx = offCanvas.getContext('2d');
-      offCtx.fillStyle = '#FFFFFF';
-      offCtx.fillRect(0, 0, newW, newH);
+      this.fillCanvasBackground(offCtx, this.canvasBgColor || 'transparent', newW, newH);
       offCtx.drawImage(
         this.coreImage,
         this.coreBounds.x,
@@ -1824,6 +2303,101 @@ class SnapJorEditor {
 
     if (refitZoom) {
       this.fitToScreen();
+    } else {
+      // Compensate pan so existing content stays anchored to the exact same screen pixels (zero jump!)
+      this.panX -= Math.round((shiftX - (newW - oldW) / 2) * this.zoom);
+      this.panY -= Math.round((shiftY - (newH - oldH) / 2) * this.zoom);
+      this.applyTransform();
+    }
+    this.render();
+    return true;
+  }
+
+  // Bi-directional bounds sync for Blank Canvas / Multi-Layer mode (prevents infinite expansion when dragging!)
+  syncPlainBackdropToContent(padding = 24, refitZoom = false, allowShrink = true) {
+    if (!this.bgImage) return false;
+    if (this.annotations.length === 0) return false;
+
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const ann of this.annotations) {
+      const b = this.getAnnotationBounds(ann);
+      if (!b) continue;
+      minX = Math.min(minX, b.left);
+      minY = Math.min(minY, b.top);
+      maxX = Math.max(maxX, b.right);
+      maxY = Math.max(maxY, b.bottom);
+    }
+    if (!isFinite(minX)) return false;
+
+    const oldW = this.canvas.width;
+    const oldH = this.canvas.height;
+    const minW = allowShrink ? (this.minCanvasWidth || 0) : oldW;
+    const minH = allowShrink ? (this.minCanvasHeight || 0) : oldH;
+
+    const cLeft = Math.floor(minX - padding);
+    const cTop = Math.floor(minY - padding);
+    const cRight = Math.ceil(maxX + padding);
+    const cBottom = Math.ceil(maxY + padding);
+    const cW = Math.max(50, cRight - cLeft);
+    const cH = Math.max(50, cBottom - cTop);
+
+    // If all content already sits comfortably inside the current frame and there is no excess bloat, keep it as-is!
+    const fitsInside = (minX >= 0 && minY >= 0 && maxX <= oldW && maxY <= oldH);
+    const desiredW = Math.max(200, minW, cW);
+    const desiredH = Math.max(200, minH, cH);
+    if (fitsInside && Math.abs(oldW - desiredW) <= 4 && Math.abs(oldH - desiredH) <= 4) {
+      return false;
+    }
+
+    // Compute clean target frame & shift (shrinks excess dead space while keeping visual screen position stable!)
+    let shiftX, shiftY;
+    if (desiredW > cW && minX >= 0 && maxX <= desiredW) {
+      shiftX = 0;
+    } else {
+      shiftX = -cLeft + Math.floor((desiredW - cW) / 2);
+    }
+    if (desiredH > cH && minY >= 0 && maxY <= desiredH) {
+      shiftY = 0;
+    } else {
+      shiftY = -cTop + Math.floor((desiredH - cH) / 2);
+    }
+
+    if (
+      Math.abs(desiredW - oldW) <= 1 &&
+      Math.abs(desiredH - oldH) <= 1 &&
+      Math.abs(shiftX) <= 1 &&
+      Math.abs(shiftY) <= 1
+    ) {
+      return false;
+    }
+
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = desiredW;
+    offCanvas.height = desiredH;
+    const offCtx = offCanvas.getContext('2d');
+    this.fillCanvasBackground(offCtx, this.canvasBgColor || 'transparent', desiredW, desiredH);
+
+    this.bgImage = offCanvas;
+    this.canvas.width = desiredW;
+    this.canvas.height = desiredH;
+
+    if (shiftX !== 0 || shiftY !== 0) {
+      for (const ann of this.annotations) {
+        if (typeof ann.translate === 'function') {
+          ann.translate(shiftX, shiftY);
+        }
+      }
+    }
+
+    const resBadge = document.getElementById('badge-resolution');
+    if (resBadge) resBadge.textContent = `${desiredW} × ${desiredH} px`;
+
+    if (refitZoom) {
+      this.fitToScreen();
+    } else {
+      this.panX -= Math.round((shiftX - (desiredW - oldW) / 2) * this.zoom);
+      this.panY -= Math.round((shiftY - (desiredH - oldH) / 2) * this.zoom);
+      this.applyTransform();
     }
     this.render();
     return true;
@@ -1831,6 +2405,7 @@ class SnapJorEditor {
 
   // Detect & strip baked-in pure #FFFFFF borders from coreImage (fixes previously saved padded captures too!)
   trimBakedWhiteBordersFromCore() {
+    if (this.canvasBgColor === 'transparent') return false;
     const src = this.coreImage || this.bgImage;
     if (!src) return false;
     const sw = src.naturalWidth || src.width;
@@ -1912,8 +2487,8 @@ class SnapJorEditor {
     return true;
   }
 
-  // Expand canvas boundaries to give more room for placing & moving images (Fast synchronous offCanvas)
-  expandCanvas(newW, newH, shiftX = 0, shiftY = 0, bgColor = '#FFFFFF') {
+  // Expand canvas boundaries to give more room for placing & moving images (preserves user zoom!)
+  expandCanvas(newW, newH, shiftX = 0, shiftY = 0, bgColor = null, refitZoom = false) {
     if (!this.bgImage) return;
     newW = Math.max(100, Math.round(newW));
     newH = Math.max(100, Math.round(newH));
@@ -1925,9 +2500,9 @@ class SnapJorEditor {
     offCanvas.height = newH;
     const offCtx = offCanvas.getContext('2d');
 
-    // Fill new background
-    offCtx.fillStyle = bgColor;
-    offCtx.fillRect(0, 0, newW, newH);
+    // Fill new background (preserve transparency, solid colors, and gradients!)
+    const fillBg = (bgColor !== null && bgColor !== undefined) ? bgColor : (this.canvasBgColor || '#FFFFFF');
+    this.fillCanvasBackground(offCtx, fillBg, newW, newH);
 
     // Draw existing base image shifted
     offCtx.drawImage(this.bgImage, shiftX, shiftY);
@@ -1951,12 +2526,16 @@ class SnapJorEditor {
 
     const resBadge = document.getElementById('badge-resolution');
     if (resBadge) resBadge.textContent = `${newW} × ${newH} px`;
-    this.fitToScreen();
+    if (refitZoom && !this.userAdjustedZoom) {
+      this.fitToScreen();
+    } else {
+      this.applyTransform();
+    }
     this.render();
   }
 
   // Fast synchronous live expansion while user is actively dragging near or past canvas edges
-  expandCanvasLive(newW, newH, shiftX = 0, shiftY = 0, bgColor = '#FFFFFF') {
+  expandCanvasLive(newW, newH, shiftX = 0, shiftY = 0, bgColor = null) {
     if (!this.bgImage) return;
     newW = Math.max(100, Math.round(newW));
     newH = Math.max(100, Math.round(newH));
@@ -1968,8 +2547,8 @@ class SnapJorEditor {
     offCanvas.height = newH;
     const offCtx = offCanvas.getContext('2d');
 
-    offCtx.fillStyle = bgColor;
-    offCtx.fillRect(0, 0, newW, newH);
+    const fillBg = (bgColor !== null && bgColor !== undefined) ? bgColor : (this.canvasBgColor || '#FFFFFF');
+    this.fillCanvasBackground(offCtx, fillBg, newW, newH);
     offCtx.drawImage(this.bgImage, shiftX, shiftY);
 
     this.bgImage = offCanvas;
@@ -2044,34 +2623,16 @@ class SnapJorEditor {
     if (!this.isPlainBackdrop && this.coreImage && this.coreBounds) {
       this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
       this.trimBakedWhiteBordersFromCore();
-      this.syncCanvasToContentBounds(padding, true);
+      this.syncCanvasToContentBounds(padding, true, true);
       this.saveState();
       return true;
     }
 
-    // Plain backdrop fallback (Combiner multi-layer mode)
-    let minX = Infinity;
-    let minY = Infinity;
-    let maxX = -Infinity;
-    let maxY = -Infinity;
-
-    for (const ann of this.annotations) {
-      const b = this.getAnnotationBounds(ann);
-      if (!b) continue;
-      minX = Math.min(minX, b.left);
-      minY = Math.min(minY, b.top);
-      maxX = Math.max(maxX, b.right);
-      maxY = Math.max(maxY, b.bottom);
-    }
-
-    if (!isFinite(minX)) return false;
-
-    const shiftX = Math.round(-minX + padding);
-    const shiftY = Math.round(-minY + padding);
-    const targetW = Math.max(200, Math.ceil((maxX - minX) + padding * 2));
-    const targetH = Math.max(200, Math.ceil((maxY - minY) + padding * 2));
-
-    this.expandCanvas(targetW, targetH, shiftX, shiftY);
+    // Plain backdrop fallback (Blank Canvas / Combiner multi-layer mode)
+    this.minCanvasWidth = 0;
+    this.minCanvasHeight = 0;
+    const changed = this.syncPlainBackdropToContent(padding, true, true);
+    if (!changed) this.fitToScreen();
     this.saveState();
     return true;
   }
@@ -2120,14 +2681,67 @@ class SnapJorEditor {
         bottom: (this.manualMargin?.bottom || 0) + margin,
         left: (this.manualMargin?.left || 0) + margin
       };
-      this.syncCanvasToContentBounds(24, true);
+      this.syncCanvasToContentBounds(24, false, false);
       this.saveState();
       return;
     }
     const newW = this.canvas.width + (margin * 2);
     const newH = this.canvas.height + (margin * 2);
-    this.expandCanvas(newW, newH, margin, margin);
+    this.minCanvasWidth = Math.max(this.minCanvasWidth || 0, newW);
+    this.minCanvasHeight = Math.max(this.minCanvasHeight || 0, newH);
+    this.expandCanvas(newW, newH, margin, margin, this.canvasBgColor || '#FFFFFF', false);
     this.saveState();
+  }
+
+  // Shared helper: Paint canvas background (supports 'transparent', any solid color, or 'grad:#c1,#c2' gradient!)
+  fillCanvasBackground(ctx, bg, w, h) {
+    if (!ctx || !bg || bg === 'transparent') return;
+    if (typeof bg === 'string' && bg.startsWith('grad:')) {
+      const parts = bg.slice(5).split(',').map(s => s.trim()).filter(Boolean);
+      if (parts.length >= 2) {
+        const grad = ctx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, parts[0]);
+        grad.addColorStop(1, parts[1]);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+        return;
+      }
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Change Canvas Background Color (supports 'transparent', vibrant solids, gradients, or custom hex, with Undo/Redo!)
+  setCanvasBackground(bgColor = 'transparent', commitHistory = true) {
+    if (!this.bgImage) return false;
+    const nextBg = bgColor || 'transparent';
+    this.canvasBgColor = nextBg;
+
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    const offCanvas = document.createElement('canvas');
+    offCanvas.width = w;
+    offCanvas.height = h;
+    const offCtx = offCanvas.getContext('2d');
+
+    this.fillCanvasBackground(offCtx, nextBg, w, h);
+
+    if (!this.isPlainBackdrop && this.coreImage && this.coreBounds) {
+      offCtx.drawImage(
+        this.coreImage,
+        this.coreBounds.x,
+        this.coreBounds.y,
+        this.coreBounds.width,
+        this.coreBounds.height
+      );
+    }
+
+    this.bgImage = offCanvas;
+    if (commitHistory) {
+      this.saveState();
+    }
+    this.render();
+    return true;
   }
 
   // UI status callbacks

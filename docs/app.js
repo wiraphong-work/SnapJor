@@ -13,6 +13,26 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.1.0',
+      releaseDate: '2026-12-10',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.1.0-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.1.0/SnapJor-v2.1.0-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.1.0`,
+      sha256: '9c4ff981a13479a1942bebbac5a320107fe7c9f668e037e9ce9a5035b5617bdf',
+      notesTh: [
+        '🔢 อัปเกรดแสตมป์ลำดับ 1,2,3 (Issue #11): รองรับขนาดเล็ก 1px, ย่อขยายได้, 4 รูปทรงพร้อมทรงหยดน้ำชี้จุด 360° (Teardrop Pointer) และปรับสีตัวเลขดำ/ขาวอัตโนมัติ',
+        '✨ เพิ่มเครื่องมือสติกเกอร์/แสตมป์ E (Issue #7): แปะ QA Badge (OK/BUG/PASS/FIX) และ Emoji หมุน/ย่อขยายได้ + เมนู 📄 ใหม่ สร้างภาพเปล่าโปร่งใส / New from Clipboard (Issue #9)',
+        '🎨 จัดแต่งโปรระดับ Snagit: คลิกโฟกัสรูปใด Copy เฉพาะรูปนั้น (พร้อมคลิกขวาเคลียร์เลือก/วาง/เปลี่ยนสีพื้นหลัง+Gradient 18 แบบ), บันทึกเลเยอร์ถาวรข้าม Restart (.project.json), ล็อก Zoom + แถบ Scrollbar ซ้าย-ขวา (Issue #8), กด Esc ยกเลิกแคปทันทีและไม่เด้ง Editor เมื่อยกเลิก (Issue #10) + คลิกขวาตั้ง Default Tool'
+      ],
+      notesEn: [
+        'Step Counter Pro (Issue #11): Tiny 1px scale, resize handle, 4 badge styles including seamless 360° Teardrop Pointer with auto-contrast numbers.',
+        'Stickers & Stamps Tool (Issue #7) & New Blank / From Clipboard Menu (Issue #9) with transparent default canvas and full movable layers.',
+        'Single-Layer Copy & Selection Clear, Right-click Paste + 18 Solid/Gradient Backgrounds, Persistent .project.json layers across restarts, Canvas Scrollbars + Locked Zoom (Issue #8), Global Esc snip cancel staying on source window (Issue #10), Right-click Default Tool, plus rAF & Blur Performance + Security hardening.'
+      ]
+    },
+    {
       version: '2.0.0',
       releaseDate: '2026-12-09',
       sizeMb: 151.7,

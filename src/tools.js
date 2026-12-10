@@ -26,19 +26,123 @@ class AnnotationItem {
   translate(dx, dy) {}
 }
 
-// 1. STEP COUNTER BADGE (SnapJor Signature Tool)
+// Helper: Pick crisp dark or white text color automatically based on badge background luminance
+function getContrastTextColor(color) {
+  if (!color || typeof color !== 'string') return '#FFFFFF';
+  let r = 0, g = 0, b = 0;
+  const hex = color.trim();
+  if (hex.startsWith('#')) {
+    const clean = hex.slice(1);
+    if (clean.length === 3) {
+      r = parseInt(clean[0] + clean[0], 16);
+      g = parseInt(clean[1] + clean[1], 16);
+      b = parseInt(clean[2] + clean[2], 16);
+    } else if (clean.length >= 6) {
+      r = parseInt(clean.slice(0, 2), 16);
+      g = parseInt(clean.slice(2, 4), 16);
+      b = parseInt(clean.slice(4, 6), 16);
+    }
+  } else {
+    const m = hex.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if (m) {
+      r = parseInt(m[1], 10);
+      g = parseInt(m[2], 10);
+      b = parseInt(m[3], 10);
+    }
+  }
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.60 ? '#0F172A' : '#FFFFFF';
+}
+
+// 1. STEP COUNTER BADGE (SnapJor Signature Tool — Issue #11: Tiny Sizes, Resizable & Seamless Teardrop Pointer)
 class StepAnnotation extends AnnotationItem {
   constructor(x, y, number, options = {}) {
     super('step', options);
     this.x = x;
     this.y = y;
     this.number = number || 1;
-    this.radius = 16 + (this.strokeWidth * 1.5);
+    this.stepStyle = options.stepStyle || 'circle'; // 'circle' | 'pointer' | 'arrow-tag' | 'rounded'
+    this.angle = (typeof options.angle === 'number') ? options.angle : 0; // Right-pointing default (drag 360°!)
+    this.tipScale = (typeof options.tipScale === 'number') ? Math.max(1.32, Math.min(2.65, options.tipScale)) : 1.56;
+    this.radius = (typeof options.radius === 'number')
+      ? Math.max(8, options.radius)
+      : Math.max(8, 7 + (this.strokeWidth * 1.4));
+  }
+
+  hasPointerTip() {
+    return this.stepStyle === 'pointer' || this.stepStyle === 'arrow-tag';
+  }
+
+  getTipDist() {
+    if (this.stepStyle === 'arrow-tag') {
+      return this.radius * Math.max(1.75, (this.tipScale || 1.56) + 0.35);
+    }
+    return this.radius * (this.tipScale || 1.56);
+  }
+
+  getTipPoint() {
+    const tipDist = this.getTipDist();
+    return {
+      x: this.x + Math.cos(this.angle) * tipDist,
+      y: this.y + Math.sin(this.angle) * tipDist
+    };
+  }
+
+  getResizeHandlePoint() {
+    const pad = this.radius + 5;
+    return { x: this.x + pad * 0.78, y: this.y + pad * 0.78 };
+  }
+
+  getBounds() {
+    let left = this.x - this.radius - 4;
+    let top = this.y - this.radius - 4;
+    let right = this.x + this.radius + 4;
+    let bottom = this.y + this.radius + 4;
+    if (this.hasPointerTip()) {
+      const tip = this.getTipPoint();
+      left = Math.min(left, tip.x - 4);
+      top = Math.min(top, tip.y - 4);
+      right = Math.max(right, tip.x + 4);
+      bottom = Math.max(bottom, tip.y + 4);
+    }
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  getResizeHandle(x, y) {
+    if (!this.selected) return null;
+    if (this.hasPointerTip()) {
+      const tip = this.getTipPoint();
+      if (Math.hypot(x - tip.x, y - tip.y) <= 13) return 'tail';
+    }
+    const rh = this.getResizeHandlePoint();
+    if (Math.hypot(x - rh.x, y - rh.y) <= 11) return 'br';
+    return null;
+  }
+
+  resizeByHandle(handle, mouseX, mouseY) {
+    if (handle === 'tail') {
+      this.angle = Math.atan2(mouseY - this.y, mouseX - this.x);
+      const dist = Math.hypot(mouseX - this.x, mouseY - this.y);
+      const r = Math.max(8, this.radius);
+      const baseScale = this.stepStyle === 'arrow-tag' ? (dist / r - 0.35) : (dist / r);
+      this.tipScale = Math.max(1.32, Math.min(2.65, baseScale));
+    } else if (handle === 'br') {
+      const dist = Math.hypot(mouseX - this.x, mouseY - this.y);
+      this.radius = Math.max(8, Math.min(90, Math.round(dist * 0.9)));
+    }
   }
 
   hitTest(x, y) {
+    if (this.getResizeHandle(x, y)) return true;
     const dist = Math.hypot(x - this.x, y - this.y);
-    return dist <= this.radius + 6;
+    if (dist <= this.radius + 6) return true;
+    if (this.hasPointerTip()) {
+      const tip = this.getTipPoint();
+      if (distToSegment({ x, y }, { x: this.x, y: this.y }, tip) <= Math.max(8, this.radius * 0.65)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   translate(dx, dy) {
@@ -48,41 +152,135 @@ class StepAnnotation extends AnnotationItem {
 
   draw(ctx) {
     ctx.save();
-    
-    // Shadow
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 2;
 
-    // Circle background
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+    const r = Math.max(8, this.radius);
+    const borderW = Math.max(1.5, Math.min(3, r * 0.14));
+
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
+    ctx.shadowBlur = Math.max(3, r * 0.3);
+    ctx.shadowOffsetY = 1.5;
     ctx.fillStyle = this.color;
-    ctx.fill();
-
-    // White outline ring
-    ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 2.5;
     ctx.strokeStyle = '#FFFFFF';
-    ctx.stroke();
+    ctx.lineWidth = borderW;
+    ctx.lineJoin = 'round';
 
-    // Selection highlight
+    if (this.stepStyle === 'pointer') {
+      // Seamless Teardrop Pin Pointer (true mathematical circle tangents + subtly softened tip, no harsh outline!)
+      const tipDist = this.getTipDist();
+      const tangent = Math.acos(Math.min(0.92, r / tipDist));
+      const tx = Math.cos(tangent) * r;
+      const ty = Math.sin(tangent) * r;
+      const vx = tx - tipDist;
+      const vy = ty;
+      const sideLen = Math.hypot(vx, vy) || 1;
+      const t = Math.min(0.22, Math.max(1.8, r * 0.14) / sideLen);
+
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.beginPath();
+      ctx.moveTo(tipDist + vx * t, -vy * t);
+      ctx.quadraticCurveTo(tipDist, 0, tipDist + vx * t, vy * t);
+      ctx.lineTo(tx, ty);
+      ctx.arc(0, 0, r, tangent, Math.PI * 2 - tangent, false);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    } else if (this.stepStyle === 'arrow-tag') {
+      // Sideways / Angled Arrow Ribbon Tag (Snagit-like directional step pointer!)
+      const tipDist = this.getTipDist();
+      const backX = -r * 1.05;
+      const halfH = r * 0.92;
+      const neckX = r * 0.92;
+      const cornerR = Math.min(6, r * 0.38);
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      ctx.rotate(this.angle);
+      ctx.beginPath();
+      ctx.moveTo(backX + cornerR, -halfH);
+      ctx.lineTo(neckX, -halfH);
+      ctx.lineTo(tipDist, 0);
+      ctx.lineTo(neckX, halfH);
+      ctx.lineTo(backX + cornerR, halfH);
+      ctx.quadraticCurveTo(backX, halfH, backX, halfH - cornerR);
+      ctx.lineTo(backX, -halfH + cornerR);
+      ctx.quadraticCurveTo(backX, -halfH, backX + cornerR, -halfH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+      ctx.restore();
+    } else if (this.stepStyle === 'rounded') {
+      // Crisp Rounded Square Badge
+      const s = r * 1.88;
+      const cr = Math.max(4, r * 0.42);
+      const bx = this.x - s / 2;
+      const by = this.y - s / 2;
+      ctx.beginPath();
+      ctx.moveTo(bx + cr, by);
+      ctx.lineTo(bx + s - cr, by);
+      ctx.quadraticCurveTo(bx + s, by, bx + s, by + cr);
+      ctx.lineTo(bx + s, by + s - cr);
+      ctx.quadraticCurveTo(bx + s, by + s, bx + s - cr, by + s);
+      ctx.lineTo(bx + cr, by + s);
+      ctx.quadraticCurveTo(bx, by + s, bx, by + s - cr);
+      ctx.lineTo(bx, by + cr);
+      ctx.quadraticCurveTo(bx, by, bx + cr, by);
+      ctx.closePath();
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+    } else {
+      // Classic Circle Badge
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.stroke();
+    }
+
+    // Number text (always upright & auto-contrast dark/white!)
+    const numStr = this.number.toString();
+    const fontScale = numStr.length >= 2 ? 0.88 : 1.06;
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = getContrastTextColor(this.color);
+    ctx.font = `800 ${Math.max(9, Math.round(r * fontScale))}px "Plus Jakarta Sans", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numStr, this.x, this.y + 0.5);
+
+    // Selection highlight + interactive resize & pointer-direction handles
     if (this.selected) {
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.strokeStyle = '#00E5FF';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.arc(this.x, this.y, this.radius + 5, 0, Math.PI * 2);
+      ctx.arc(this.x, this.y, r + 5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-    }
 
-    // Number text
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = `800 ${Math.round(this.radius * 1.05)}px "Plus Jakarta Sans", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(this.number.toString(), this.x, this.y + 1);
+      // Resize handle (bottom-right)
+      const rh = this.getResizeHandlePoint();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#0066FF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(rh.x, rh.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Direction/Length handle at arrow tip (cyan/dark dot — drag 360° & stretch!)
+      if (this.hasPointerTip()) {
+        const tip = this.getTipPoint();
+        ctx.fillStyle = '#00E5FF';
+        ctx.strokeStyle = '#0F172A';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(tip.x, tip.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
 
     ctx.restore();
   }
@@ -699,6 +897,10 @@ class TextAnnotation extends AnnotationItem {
   }
 }
 
+// Reusable shared scratch canvas for pixelate blur (avoids per-frame DOM canvas allocation)
+let _blurScratchCanvas = null;
+let _blurScratchCtx = null;
+
 // 9. BLUR / PIXELATE / SOLID PRIVACY MASK
 class BlurAnnotation extends AnnotationItem {
   constructor(x, y, width, height, options = {}) {
@@ -745,27 +947,41 @@ class BlurAnnotation extends AnnotationItem {
       ctx.fillStyle = this.maskColor || '#0F172A';
       ctx.fillRect(this.x, this.y, this.width, this.height);
     } else if (this.blurType === 'pixelate') {
-      // Pixelate effect by downscaling and upscaling the region
+      // Pixelate effect by downscaling and upscaling the region (reuses scratch canvas for zero GC churn!)
       const sampleSize = Math.max(4, this.radius);
       const sampleW = Math.max(1, Math.floor(this.width / sampleSize));
       const sampleH = Math.max(1, Math.floor(this.height / sampleSize));
 
-      const offCanvas = document.createElement('canvas');
-      offCanvas.width = sampleW;
-      offCanvas.height = sampleH;
-      const offCtx = offCanvas.getContext('2d');
-      offCtx.imageSmoothingEnabled = false;
+      if (!_blurScratchCanvas) {
+        _blurScratchCanvas = document.createElement('canvas');
+        _blurScratchCtx = _blurScratchCanvas.getContext('2d');
+      }
+      _blurScratchCanvas.width = sampleW;
+      _blurScratchCanvas.height = sampleH;
+      _blurScratchCtx.imageSmoothingEnabled = false;
+      _blurScratchCtx.clearRect(0, 0, sampleW, sampleH);
 
-      // Draw cropped slice into small canvas
-      offCtx.drawImage(bgImage, this.x, this.y, this.width, this.height, 0, 0, sampleW, sampleH);
+      // Draw cropped slice into small reusable canvas
+      _blurScratchCtx.drawImage(bgImage, this.x, this.y, this.width, this.height, 0, 0, sampleW, sampleH);
 
       // Draw back stretched without smoothing
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(offCanvas, 0, 0, sampleW, sampleH, this.x, this.y, this.width, this.height);
+      ctx.drawImage(_blurScratchCanvas, 0, 0, sampleW, sampleH, this.x, this.y, this.width, this.height);
     } else {
-      // Smooth blur
+      // Smooth blur over ONLY the padded local patch instead of full canvas (~50-100x faster!)
+      const srcW = bgImage.naturalWidth || bgImage.width || 0;
+      const srcH = bgImage.naturalHeight || bgImage.height || 0;
+      const pad = Math.ceil(this.radius * 3);
+      const sx = Math.max(0, Math.floor(this.x - pad));
+      const sy = Math.max(0, Math.floor(this.y - pad));
+      const sw = srcW > 0 ? Math.max(1, Math.min(srcW - sx, Math.ceil(this.width + pad * 2))) : this.width;
+      const sh = srcH > 0 ? Math.max(1, Math.min(srcH - sy, Math.ceil(this.height + pad * 2))) : this.height;
       ctx.filter = `blur(${this.radius}px)`;
-      ctx.drawImage(bgImage, 0, 0);
+      if (sw > 0 && sh > 0) {
+        ctx.drawImage(bgImage, sx, sy, sw, sh, sx, sy, sw, sh);
+      } else {
+        ctx.drawImage(bgImage, 0, 0);
+      }
     }
 
     ctx.restore();
@@ -1248,5 +1464,171 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
       ctx.fillText(line, x, y);
       y += lineHeight;
     }
+  }
+}
+
+// 10. STICKER / STAMP ANNOTATION (Issue #7: Emoji Stickers & Vector QA Status Badges)
+class StickerAnnotation extends AnnotationItem {
+  constructor(x, y, options = {}) {
+    super('sticker', options);
+    this.x = x; // center X
+    this.y = y; // center Y
+    this.kind = options.kind || 'emoji'; // 'emoji' | 'badge'
+    this.value = options.value || '✅';
+    this.bgColor = options.bgColor || '#10B981';
+    this.textColor = options.textColor || '#FFFFFF';
+    this.size = Math.max(24, options.size || 56);
+    this.rotation = typeof options.rotation === 'number' ? options.rotation : 0;
+  }
+
+  getDimensions() {
+    if (this.kind === 'badge') {
+      const len = Math.max(2, String(this.value || 'OK').length);
+      const h = Math.round(this.size * 0.62);
+      const w = Math.max(Math.round(h * 1.75), Math.round(len * this.size * 0.34 + h * 0.8));
+      return { w, h };
+    }
+    return { w: this.size, h: this.size };
+  }
+
+  getBounds() {
+    const { w, h } = this.getDimensions();
+    const half = Math.hypot(w / 2, h / 2) + 4;
+    return {
+      left: this.x - half,
+      top: this.y - half,
+      right: this.x + half,
+      bottom: this.y + half,
+      width: half * 2,
+      height: half * 2
+    };
+  }
+
+  toLocal(px, py) {
+    const dx = px - this.x;
+    const dy = py - this.y;
+    const cos = Math.cos(-this.rotation);
+    const sin = Math.sin(-this.rotation);
+    return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
+  }
+
+  getResizeHandle(px, py) {
+    if (!this.selected) return null;
+    const { w, h } = this.getDimensions();
+    const lp = this.toLocal(px, py);
+    const hw = w / 2 + 6;
+    const hh = h / 2 + 6;
+    if (Math.hypot(lp.x, lp.y - (-hh - 22)) <= 12) return 'rot';
+    if (Math.hypot(lp.x - (-hw), lp.y - (-hh)) <= 12) return 'tl';
+    if (Math.hypot(lp.x - hw, lp.y - (-hh)) <= 12) return 'tr';
+    if (Math.hypot(lp.x - (-hw), lp.y - hh) <= 12) return 'bl';
+    if (Math.hypot(lp.x - hw, lp.y - hh) <= 12) return 'br';
+    return null;
+  }
+
+  resizeByHandle(handle, mouseX, mouseY) {
+    if (handle === 'rot') {
+      this.rotation = Math.atan2(mouseY - this.y, mouseX - this.x) + Math.PI / 2;
+      return;
+    }
+    const dist = Math.hypot(mouseX - this.x, mouseY - this.y);
+    const factor = this.kind === 'badge' ? 1.35 : 1.42;
+    this.size = Math.max(24, Math.min(320, Math.round(dist * factor)));
+  }
+
+  hitTest(px, py) {
+    if (this.getResizeHandle(px, py)) return true;
+    const { w, h } = this.getDimensions();
+    const lp = this.toLocal(px, py);
+    return Math.abs(lp.x) <= (w / 2 + 8) && Math.abs(lp.y) <= (h / 2 + 8);
+  }
+
+  translate(dx, dy) {
+    this.x += dx;
+    this.y += dy;
+  }
+
+  draw(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.rotation);
+
+    const { w, h } = this.getDimensions();
+
+    if (this.kind === 'badge') {
+      const r = h / 2;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.35)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      ctx.fillStyle = this.bgColor;
+      ctx.beginPath();
+      ctx.moveTo(-w / 2 + r, -h / 2);
+      ctx.lineTo(w / 2 - r, -h / 2);
+      ctx.arc(w / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2);
+      ctx.lineTo(-w / 2 + r, h / 2);
+      ctx.arc(-w / 2 + r, 0, r, Math.PI / 2, -Math.PI / 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = Math.max(2, h * 0.08);
+      ctx.stroke();
+
+      ctx.fillStyle = this.textColor;
+      ctx.font = `800 ${Math.max(12, Math.round(h * 0.54))}px "Plus Jakarta Sans", "Noto Sans Thai", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(this.value || 'OK'), 0, 1);
+    } else {
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+      ctx.shadowBlur = 8;
+      ctx.shadowOffsetY = 3;
+      ctx.font = `${Math.round(this.size * 0.86)}px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(this.value || '✅'), 0, 2);
+    }
+
+    if (this.selected) {
+      ctx.shadowColor = 'transparent';
+      const hw = w / 2 + 6;
+      const hh = h / 2 + 6;
+      ctx.strokeStyle = '#0066FF';
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 4]);
+      ctx.strokeRect(-hw, -hh, hw * 2, hh * 2);
+      ctx.setLineDash([]);
+
+      // Rotation stem & green pin
+      ctx.beginPath();
+      ctx.moveTo(0, -hh);
+      ctx.lineTo(0, -hh - 20);
+      ctx.strokeStyle = '#10B981';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+
+      ctx.fillStyle = '#10B981';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, -hh - 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4 Corner resize handles
+      const corners = [[-hw, -hh], [hw, -hh], [-hw, hh], [hw, hh]];
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#0066FF';
+      ctx.lineWidth = 2;
+      for (const [cx, cy] of corners) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
   }
 }

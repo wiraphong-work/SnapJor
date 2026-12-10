@@ -4,6 +4,20 @@
  * ==========================================================
  */
 
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function safeImageSrc(src) {
+  const val = String(src || '');
+  return val.startsWith('data:image/') ? val : '';
+}
+
 class SnapJorApp {
   constructor() {
     this.canvas = document.getElementById('main-canvas');
@@ -38,11 +52,14 @@ class SnapJorApp {
     this.setupHotkeySettingsEvents();
     this.setupModals();
     this.setupImageContextMenu();
+    this.setupNewImageMenu();
+    this.setupStickerPicker();
     this.loadShortcutsConfig();
     this.applyDefaultTool();
 
     // Editor callbacks
     this.editor.onImageLoaded = () => {
+      this._isLoadingShelfItem = false;
       document.getElementById('empty-state').style.display = 'none';
       document.getElementById('canvas-container').style.display = 'inline-block';
     };
@@ -245,6 +262,8 @@ class SnapJorApp {
     if (captureChevron) {
       captureChevron.onclick = (e) => {
         e.stopPropagation();
+        const newWrap = document.getElementById('new-dropdown-wrap');
+        if (newWrap) newWrap.classList.remove('active');
         if (captureDropdown) {
           const willOpen = !captureDropdown.classList.contains('active');
           if (willOpen) positionCaptureMenu();
@@ -331,10 +350,13 @@ class SnapJorApp {
       this.capture.toggleRecording();
     };
 
-    // Paste button
-    document.getElementById('btn-paste-clipboard').onclick = () => {
-      this.pasteFromClipboard();
-    };
+    // Paste button (optional if present in navbar; Paste is also available via Right-Click menu & Ctrl+V)
+    const btnPaste = document.getElementById('btn-paste-clipboard');
+    if (btnPaste) {
+      btnPaste.onclick = () => {
+        this.pasteFromClipboard();
+      };
+    }
 
     // Open file
     const fileInput = document.getElementById('file-input');
@@ -423,24 +445,26 @@ class SnapJorApp {
     }
   }
 
-  // 3. TOOL PALETTE EVENTS (Left toolbar)
+  // 3. TOOL PALETTE EVENTS (Left toolbar + Right-click to set Default tool!)
   setupToolEvents() {
     const toolButtons = document.querySelectorAll('.tool-btn');
     const toolNames = {
-      select: 'Select & Move',
-      step: 'Step Counter (1, 2, 3...)',
-      arrow: 'Arrow Pointer',
-      callout: 'Callout Bubble',
-      rect: 'Rectangle Box',
-      ellipse: 'Circle / Ellipse',
-      pen: 'Pen (Freehand)',
-      highlighter: 'Highlighter',
-      text: 'Text Label',
-      blur: 'Blur / Pixelate Censor',
-      crop: 'Crop Canvas',
-      magnify: 'Magnify (แว่นขยายซูมเฉพาะจุด)',
-      cutout: 'Cut Out (ตัดแบ่งต่อภาพ)'
+      select: 'เลือก / เคลื่อนที่ (Select)',
+      step: 'แสตมป์ลำดับ 1, 2, 3',
+      arrow: 'ลูกศรชี้ระบุจุด',
+      callout: 'ป้ายข้อความชี้จุด (Callout)',
+      rect: 'กรอบสี่เหลี่ยม',
+      ellipse: 'วงกลม / วงรี',
+      pen: 'ปากกาวาดเขียน',
+      highlighter: 'ปากกาเน้นข้อความ',
+      text: 'กล่องข้อความ',
+      sticker: 'สติกเกอร์ / แสตมป์',
+      blur: 'เบลอเซ็นเซอร์ข้อมูล',
+      crop: 'ครอบตัดรูปภาพ',
+      magnify: 'ซูมขยายเฉพาะจุด',
+      cutout: 'ตัดรอยต่อภาพ'
     };
+    this.toolDisplayNames = toolNames;
 
     toolButtons.forEach(btn => {
       btn.onclick = () => {
@@ -460,7 +484,71 @@ class SnapJorApp {
 
         this.updateContextOptions(tool);
       };
+
+      // Right-click any tool button to set it as Default startup/capture tool!
+      btn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const tool = btn.dataset.tool;
+        if (!tool) return;
+        const currentDefault = localStorage.getItem('snapjor_default_tool') || 'step';
+        const isAlreadyDefault = (currentDefault === tool);
+        const labelName = toolNames[tool] || tool;
+        const i18n = window.SnapJorI18n;
+        const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+
+        const entries = [
+          {
+            label: isAlreadyDefault
+              ? `✅ ${tr('ctx.isToolDefault', 'เป็นเครื่องมือเริ่มต้นอยู่แล้ว')}`
+              : `⭐ ${tr('ctx.setToolDefault', 'ตั้งเป็นเครื่องมือเริ่มต้น')}: ${labelName}`,
+            disabled: isAlreadyDefault,
+            onClick: () => {
+              this.triggerTool(tool);
+              this.saveDefaultTool(tool);
+            }
+          },
+          {
+            label: `🎯 ${tr('ctx.useToolNow', 'เลือกใช้งานตอนนี้')}: ${labelName}`,
+            onClick: () => this.triggerTool(tool)
+          }
+        ];
+
+        if (currentDefault !== 'step') {
+          entries.push({ separator: true });
+          entries.push({
+            label: `↩️ ${tr('ctx.resetToolDefault', 'คืนค่าเริ่มต้นเป็น Step (1, 2, 3)')}`,
+            onClick: () => {
+              this.triggerTool('step');
+              this.saveDefaultTool('step');
+            }
+          });
+        }
+
+        this.showImageContextMenu(e.clientX, e.clientY, entries);
+      });
     });
+  }
+
+  saveDefaultTool(toolKey = null) {
+    const currentTool = toolKey || this.editor.activeTool || 'step';
+    const currentSize = this.editor.strokeWidth || 4;
+    const currentColor = this.editor.color || '#FF334B';
+    const currentFontSize = this.editor.fontSize || 18;
+
+    localStorage.setItem('snapjor_default_tool', currentTool);
+    localStorage.setItem('snapjor_default_size', currentSize);
+    localStorage.setItem('snapjor_default_color', currentColor);
+    localStorage.setItem('snapjor_default_fontsize', currentFontSize);
+    localStorage.setItem(`snapjor_tool_size_${currentTool}`, currentSize);
+
+    this.updateDefaultToolUI();
+
+    const label = (this.toolDisplayNames && this.toolDisplayNames[currentTool]) || currentTool;
+    const sizeText = (currentTool === 'select' || currentTool === 'crop' || currentTool === 'cutout')
+      ? ''
+      : ` (ขนาด ${currentSize}px)`;
+    this.showToast(`⭐ ตั้ง "${label}"${sizeText} เป็นเครื่องมือเริ่มต้นแล้ว!`);
   }
 
   // Dropdown Tool Selection & Default Tool Setting
@@ -476,35 +564,7 @@ class SnapJorApp {
 
     if (btnSetDefault) {
       btnSetDefault.onclick = () => {
-        const currentTool = this.editor.activeTool || 'step';
-        const currentSize = this.editor.strokeWidth || 4;
-        const currentColor = this.editor.color || '#FF334B';
-        const currentFontSize = this.editor.fontSize || 26;
-
-        localStorage.setItem('snapjor_default_tool', currentTool);
-        localStorage.setItem('snapjor_default_size', currentSize);
-        localStorage.setItem('snapjor_default_color', currentColor);
-        localStorage.setItem('snapjor_default_fontsize', currentFontSize);
-        localStorage.setItem(`snapjor_tool_size_${currentTool}`, currentSize);
-
-        this.updateDefaultToolUI();
-
-        const toolNames = {
-          select: 'เลือก / ย้ายวัตถุ',
-          step: 'แสตมป์ลำดับ 1, 2, 3',
-          arrow: 'ลูกศรชี้ระบุจุด',
-          callout: 'ป้ายข้อความชี้จุด (Callout)',
-          rect: 'กรอบสี่เหลี่ยม',
-          ellipse: 'วงกลม / วงรี',
-          pen: 'ปากกาวาดเขียน',
-          highlighter: 'ปากกาเน้นข้อความ',
-          text: 'กล่องข้อความ',
-          blur: 'เบลอเซ็นเซอร์ข้อมูล',
-          crop: 'ครอบตัดรูปภาพ',
-          magnify: 'ซูมขยายเฉพาะจุด',
-          cutout: 'ตัดรอยต่อภาพ'
-        };
-        this.showToast(`⭐ บันทึก "${toolNames[currentTool] || currentTool}" (ขนาด ${currentSize}px) เป็นค่าเริ่มต้นแล้ว`);
+        this.saveDefaultTool();
       };
     }
 
@@ -517,7 +577,7 @@ class SnapJorApp {
     const badge = document.getElementById('badge-default-tool');
     if (badge) {
       const toolShortNames = {
-        select: 'เลือกวัตถุ',
+        select: 'เคลื่อนที่',
         step: 'Step',
         arrow: 'Arrow',
         callout: 'Callout',
@@ -526,13 +586,22 @@ class SnapJorApp {
         pen: 'Pen',
         highlighter: 'Highlight',
         text: 'Text',
+        sticker: 'Sticker',
         blur: 'Blur',
         crop: 'Crop',
         magnify: 'Magnify',
         cutout: 'Cutout'
       };
-      badge.textContent = `Default: ${toolShortNames[defaultTool] || defaultTool} (${defaultSize}px)`;
+      const showSize = !['select', 'crop', 'cutout'].includes(defaultTool);
+      badge.textContent = showSize
+        ? `Default: ${toolShortNames[defaultTool] || defaultTool} (${defaultSize}px)`
+        : `Default: ${toolShortNames[defaultTool] || defaultTool}`;
     }
+
+    // Highlight current Default tool button with a subtle gold star badge in the left toolbar
+    document.querySelectorAll('.tool-btn').forEach((btn) => {
+      btn.classList.toggle('is-default-tool', btn.dataset.tool === defaultTool);
+    });
   }
 
   applyDefaultTool() {
@@ -587,6 +656,7 @@ class SnapJorApp {
     const fillGroup = document.getElementById('group-fill-options');
     const magnifyGroup = document.getElementById('group-magnify-options');
     const cutoutGroup = document.getElementById('group-cutout-options');
+    const stickerGroup = document.getElementById('group-sticker-options');
 
     // Hide redundant stroke-width slider for Text (which already has dedicated Font Size control)
     const hideStroke = (tool === 'text' || tool === 'blur' || tool === 'crop' || tool === 'cutout');
@@ -599,6 +669,7 @@ class SnapJorApp {
     }
 
     if (stepGroup) stepGroup.style.display = (tool === 'step') ? 'flex' : 'none';
+    if (stickerGroup) stickerGroup.style.display = (tool === 'sticker') ? 'flex' : 'none';
     if (blurGroup) blurGroup.style.display = (tool === 'blur') ? 'flex' : 'none';
     if (textGroup) textGroup.style.display = (tool === 'text' || tool === 'callout') ? 'flex' : 'none';
     if (fillGroup) fillGroup.style.display = (tool === 'rect' || tool === 'ellipse') ? 'flex' : 'none';
@@ -671,6 +742,11 @@ class SnapJorApp {
 
       if (this.editor.selectedAnnotation) {
         this.editor.selectedAnnotation.strokeWidth = val;
+        if (this.editor.selectedAnnotation.type === 'step') {
+          this.editor.selectedAnnotation.radius = Math.max(8, 7 + (val * 1.4));
+        } else if (this.editor.selectedAnnotation.type === 'sticker') {
+          this.editor.selectedAnnotation.size = Math.max(24, 28 + (val * 4));
+        }
         this.editor.saveState();
         this.editor.render();
       }
@@ -719,7 +795,42 @@ class SnapJorApp {
       };
     }
 
-    // Step reset button
+    // Step style, pointer angle flip & reset button (Issue #11)
+    const selectStepStyle = document.getElementById('select-step-style');
+    const btnStepFlip = document.getElementById('btn-step-flip');
+    const syncStepFlipVis = () => {
+      if (!btnStepFlip) return;
+      const st = this.editor.stepStyle || 'circle';
+      btnStepFlip.style.display = (st === 'pointer' || st === 'arrow-tag') ? 'inline-flex' : 'none';
+    };
+    if (selectStepStyle) {
+      selectStepStyle.value = this.editor.stepStyle || 'circle';
+      syncStepFlipVis();
+      selectStepStyle.onchange = (e) => {
+        this.editor.stepStyle = e.target.value;
+        try { localStorage.setItem('snapjor_step_style', this.editor.stepStyle); } catch (_) { }
+        syncStepFlipVis();
+        if (this.editor.selectedAnnotation && this.editor.selectedAnnotation.type === 'step') {
+          this.editor.selectedAnnotation.stepStyle = this.editor.stepStyle;
+          this.editor.saveState();
+          this.editor.render();
+        }
+      };
+    }
+    if (btnStepFlip) {
+      btnStepFlip.onclick = () => {
+        this.editor.stepAngle = ((this.editor.stepAngle || 0) + (Math.PI / 4)) % (Math.PI * 2);
+        try { localStorage.setItem('snapjor_step_angle', String(this.editor.stepAngle)); } catch (_) { }
+        if (this.editor.selectedAnnotation && this.editor.selectedAnnotation.type === 'step') {
+          this.editor.selectedAnnotation.angle = this.editor.stepAngle;
+          this.editor.saveState();
+          this.editor.render();
+        }
+        const deg = Math.round(((this.editor.stepAngle * 180 / Math.PI) % 360 + 360) % 360);
+        this.showToast(`↻ หมุนหัวลูกศรลำดับเป็น ${deg}° (ลากจุดสีเหลืองบนภาพเพื่อปรับมุมอิสระได้)`);
+      };
+    }
+
     document.getElementById('btn-reset-step').onclick = () => {
       this.editor.stepNumber = 1;
       this.editor.updateStepUI();
@@ -995,24 +1106,45 @@ class SnapJorApp {
   }
 
   async pasteFromClipboard() {
+    const applyPastedDataUrl = async (dataUrl) => {
+      if (!this.editor.bgImage) {
+        await this.onNewCapture(dataUrl, '📋 วางรูปภาพจากคลิปบอร์ดแล้ว');
+      } else {
+        await this.editor.addImageLayer(dataUrl);
+        this.showToast('🖐️ วางเป็นเลเยอร์แล้ว! คลิกลากขยับไปมาหรือย่อขยายได้ตามใจ');
+      }
+    };
+
+    // 1. Prefer native Electron clipboard reader (works without browser permission prompts & handles Explorer files / DIB / PNG)
+    if (window.snapjorAPI && window.snapjorAPI.readImageFromClipboard) {
+      try {
+        const res = await window.snapjorAPI.readImageFromClipboard();
+        if (res && res.success && res.dataUrl) {
+          await applyPastedDataUrl(res.dataUrl);
+          return;
+        }
+      } catch (_) {}
+    }
+    // 2. Fallback to Web Clipboard API (handles webp / browser-only clipboard blobs)
     try {
       const clipboardItems = await navigator.clipboard.read();
       for (const item of clipboardItems) {
         const imageType = item.types.find(type => type.startsWith('image/'));
         if (imageType) {
           const blob = await item.getType(imageType);
-          const reader = new FileReader();
-          reader.onload = (evt) => {
-            this.onNewCapture(evt.target.result);
-            this.showToast('วางรูปภาพจากคลิปบอร์ดแล้ว');
-          };
-          reader.readAsDataURL(blob);
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (evt) => resolve(evt.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          await applyPastedDataUrl(dataUrl);
           return;
         }
       }
-      this.showToast('ไม่พบข้อมูลรูปภาพในคลิปบอร์ด (ลองกด Ctrl+V)');
+      this.showToast('⚠️ ไม่พบข้อมูลรูปภาพในคลิปบอร์ด (คัดลอกรูปมาก่อน หรือกด Ctrl+V)');
     } catch (err) {
-      this.showToast('โปรดกด Ctrl+V เพื่อวางภาพ');
+      this.showToast('⚠️ โปรดคัดลอกรูปภาพก่อน หรือกด Ctrl+V เพื่อวางภาพ');
     }
   }
 
@@ -1092,6 +1224,7 @@ class SnapJorApp {
           KeyP: 'pen',
           KeyH: 'highlighter',
           KeyT: 'text',
+          KeyE: 'sticker',
           KeyB: 'blur',
           KeyX: 'crop',
           KeyM: 'magnify',
@@ -1112,11 +1245,13 @@ class SnapJorApp {
         const updModal = document.getElementById('modal-app-updater');
         const setModal = document.getElementById('modal-settings');
         const srcModal = document.getElementById('modal-source-picker');
+        const newModal = document.getElementById('modal-new-image');
         if (wnModal && wnModal.style.display !== 'none') {
           wnModal.style.display = 'none';
           if (this._markWhatsNewSeen) this._markWhatsNewSeen();
           return;
         }
+        if (newModal && newModal.style.display !== 'none') { newModal.style.display = 'none'; return; }
         if (mcpModal && mcpModal.style.display !== 'none') { mcpModal.style.display = 'none'; return; }
         if (libModal && libModal.style.display !== 'none') { libModal.style.display = 'none'; return; }
         if (updModal && updModal.style.display !== 'none') { updModal.style.display = 'none'; return; }
@@ -1151,6 +1286,11 @@ class SnapJorApp {
         return;
       }
 
+      if ((e.ctrlKey || e.metaKey) && (key === 'n' || code === 'KeyN') && !hasOpenModal) {
+        if (this.openNewImageModal) this.openNewImageModal();
+        e.preventDefault();
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && (key === 'c' || code === 'KeyC') && !hasOpenModal) {
         this.copyImageToClipboard();
         e.preventDefault();
@@ -1320,19 +1460,46 @@ class SnapJorApp {
     } else {
       this.updateContextOptions(this.editor.activeTool);
     }
+
+    const copyBtn = document.getElementById('btn-copy-clipboard');
+    if (copyBtn) {
+      const copySpan = copyBtn.querySelector('span');
+      const i18n = window.SnapJorI18n;
+      const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+      if (ann && ann.type === 'image_layer') {
+        if (copySpan) copySpan.textContent = tr('nav.copySelected', 'Copy Selected');
+        copyBtn.title = tr('nav.copySelectedTitle', 'คัดลอกเฉพาะรูปที่เลือกอยู่ (Ctrl+C)');
+      } else {
+        if (copySpan) copySpan.textContent = tr('nav.copyImage', 'Copy Image');
+        copyBtn.title = tr('nav.copyImageTitle', 'คัดลอกรูปลง Clipboard ทันที (Ctrl+C)');
+      }
+    }
   }
 
   // 8. PERSISTENT CAPTURES HISTORY & SHELF
   saveActiveShelfItemState() {
+    if (this._saveShelfTimeout) {
+      clearTimeout(this._saveShelfTimeout);
+      this._saveShelfTimeout = null;
+    }
+    if (this._isLoadingShelfItem) return;
     if (!this.activeShelfId) return;
     const item = this.shelfItems.find(i => i.id === this.activeShelfId);
     if (!item || !this.editor || !this.editor.bgImage) return;
 
-    // Snapshot annotations, step number, core bounds and canvas dimensions
-    item.annotations = this.editor.annotations.map(a => Object.assign(Object.create(Object.getPrototypeOf(a)), a));
+    // Snapshot annotations, step number, backdrop color/gradient, core bounds and canvas dimensions
+    item.annotations = this.editor.annotations.map(a => {
+      const cloned = Object.assign(Object.create(Object.getPrototypeOf(a)), a);
+      cloned.selected = false;
+      return cloned;
+    });
     item.stepNumber = this.editor.stepNumber;
     item.canvasWidth = this.editor.canvas.width;
     item.canvasHeight = this.editor.canvas.height;
+    item.canvasBgColor = this.editor.canvasBgColor || 'transparent';
+    item.isPlainBackdrop = !!this.editor.isPlainBackdrop;
+    item.minCanvasWidth = this.editor.minCanvasWidth || 0;
+    item.minCanvasHeight = this.editor.minCanvasHeight || 0;
     item.coreImage = this.editor.coreImage || null;
     item.coreBounds = this.editor.coreBounds ? { ...this.editor.coreBounds } : null;
     item.manualMargin = this.editor.manualMargin ? { ...this.editor.manualMargin } : { top: 0, right: 0, bottom: 0, left: 0 };
@@ -1341,7 +1508,9 @@ class SnapJorApp {
       if (base) item.baseDataUrl = base;
     }
 
-    // Generate flattened preview
+    // Generate flattened preview + persist editable project state (.project.json) across app restarts!
+    const projectState = (this.editor.exportProjectState ? this.editor.exportProjectState() : null);
+    item.projectState = projectState;
     const previewDataUrl = (this.editor.getThumbnailDataURL ? this.editor.getThumbnailDataURL() : this.editor.exportToDataURL('image/png', 0.85));
     if (previewDataUrl) {
       item.dataUrl = previewDataUrl;
@@ -1351,29 +1520,53 @@ class SnapJorApp {
       if (window.snapjorAPI && window.snapjorAPI.updateCaptureInHistory) {
         window.snapjorAPI.updateCaptureInHistory({
           id: item.id,
-          dataUrl: previewDataUrl
+          dataUrl: previewDataUrl,
+          projectState
         }).catch(err => console.warn('Update capture error:', err));
       }
     }
   }
 
   saveActiveShelfItemStateDebounced() {
+    if (this._isLoadingShelfItem) return;
     if (!this.activeShelfId) return;
     const item = this.shelfItems.find(i => i.id === this.activeShelfId);
     if (!item || !this.editor || !this.editor.bgImage) return;
 
-    // Immediate in-memory sync of annotations array so switching images is always 100% current
-    item.annotations = this.editor.annotations.map(a => Object.assign(Object.create(Object.getPrototypeOf(a)), a));
+    // Immediate in-memory sync of annotations & backdrop state so switching images is always 100% current
+    item.annotations = this.editor.annotations.map(a => {
+      const cloned = Object.assign(Object.create(Object.getPrototypeOf(a)), a);
+      cloned.selected = false;
+      return cloned;
+    });
     item.stepNumber = this.editor.stepNumber;
+    item.canvasWidth = this.editor.canvas.width;
+    item.canvasHeight = this.editor.canvas.height;
+    item.canvasBgColor = this.editor.canvasBgColor || 'transparent';
+    item.isPlainBackdrop = !!this.editor.isPlainBackdrop;
+    item.minCanvasWidth = this.editor.minCanvasWidth || 0;
+    item.minCanvasHeight = this.editor.minCanvasHeight || 0;
+    item.coreImage = this.editor.coreImage || null;
+    item.coreBounds = this.editor.coreBounds ? { ...this.editor.coreBounds } : null;
+    item.manualMargin = this.editor.manualMargin ? { ...this.editor.manualMargin } : { top: 0, right: 0, bottom: 0, left: 0 };
 
+    const targetId = this.activeShelfId;
     if (this._saveShelfTimeout) clearTimeout(this._saveShelfTimeout);
     this._saveShelfTimeout = setTimeout(() => {
-      this.saveActiveShelfItemState();
-    }, 250);
+      this._saveShelfTimeout = null;
+      if (this.activeShelfId === targetId && !this._isLoadingShelfItem) {
+        this.saveActiveShelfItemState();
+      }
+    }, 600);
   }
 
-  loadShelfItemIntoEditor(item) {
+  loadShelfItemIntoEditor(item, options = null) {
     if (!item) return;
+    if (this._saveShelfTimeout) {
+      clearTimeout(this._saveShelfTimeout);
+      this._saveShelfTimeout = null;
+    }
+    this._isLoadingShelfItem = true;
     this.activeShelfId = item.id;
 
     // Update shelf item active CSS highlight
@@ -1391,9 +1584,30 @@ class SnapJorApp {
     const sourceToLoad = item.baseDataUrl || item.dataUrl;
     const annotationsToRestore = item.annotations || [];
     const stepToRestore = item.stepNumber || 1;
-    const metaToRestore = (item.coreImage && item.coreBounds)
-      ? { coreImage: item.coreImage, coreBounds: item.coreBounds, manualMargin: item.manualMargin }
-      : null;
+    let metaToRestore = null;
+    if (
+      item.coreBounds ||
+      item.canvasBgColor !== undefined ||
+      item.isPlainBackdrop !== undefined ||
+      (item.canvasWidth > 0 && item.canvasHeight > 0) ||
+      (options && options.asMovableLayer)
+    ) {
+      metaToRestore = {
+        preserveExactCanvas: (item.canvasWidth > 0 && item.canvasHeight > 0)
+      };
+      if (item.coreBounds) {
+        if (item.coreImage) metaToRestore.coreImage = item.coreImage;
+        metaToRestore.coreBounds = item.coreBounds;
+        metaToRestore.manualMargin = item.manualMargin;
+      }
+      if (item.canvasBgColor !== undefined) metaToRestore.canvasBgColor = item.canvasBgColor;
+      if (item.isPlainBackdrop !== undefined) metaToRestore.isPlainBackdrop = item.isPlainBackdrop;
+      if (typeof item.minCanvasWidth === 'number') metaToRestore.minCanvasWidth = item.minCanvasWidth;
+      if (typeof item.minCanvasHeight === 'number') metaToRestore.minCanvasHeight = item.minCanvasHeight;
+      if (item.canvasWidth > 0) metaToRestore.canvasWidth = item.canvasWidth;
+      if (item.canvasHeight > 0) metaToRestore.canvasHeight = item.canvasHeight;
+      if (options && options.asMovableLayer) metaToRestore.asMovableLayer = true;
+    }
 
     this.editor.loadImage(sourceToLoad, annotationsToRestore, stepToRestore, metaToRestore);
   }
@@ -1454,14 +1668,25 @@ class SnapJorApp {
     if (window.snapjorAPI && window.snapjorAPI.getCapturesHistory) {
       try {
         const items = await window.snapjorAPI.getCapturesHistory();
-        this.shelfItems = (items || []).map(i => ({
-          ...i,
-          pinned: !!i.pinned,
-          pinnedAt: i.pinned ? (typeof i.pinnedAt === 'number' ? i.pinnedAt : (i.timestamp || parseInt(i.id, 10) || 0)) : null,
-          baseDataUrl: i.baseDataUrl || i.dataUrl,
-          annotations: i.annotations || [],
-          stepNumber: i.stepNumber || 1
-        }));
+        this.shelfItems = (items || []).map(i => {
+          const ps = (i.projectState && typeof i.projectState === 'object') ? i.projectState : null;
+          return {
+            ...i,
+            pinned: !!i.pinned,
+            pinnedAt: i.pinned ? (typeof i.pinnedAt === 'number' ? i.pinnedAt : (i.timestamp || parseInt(i.id, 10) || 0)) : null,
+            baseDataUrl: (ps && ps.baseDataUrl) ? ps.baseDataUrl : (i.baseDataUrl || i.dataUrl),
+            annotations: (ps && Array.isArray(ps.annotations)) ? ps.annotations : (i.annotations || []),
+            stepNumber: (ps && typeof ps.stepNumber === 'number') ? ps.stepNumber : (i.stepNumber || 1),
+            canvasWidth: (ps && ps.canvasWidth > 0) ? ps.canvasWidth : undefined,
+            canvasHeight: (ps && ps.canvasHeight > 0) ? ps.canvasHeight : undefined,
+            canvasBgColor: (ps && ps.canvasBgColor !== undefined) ? ps.canvasBgColor : undefined,
+            isPlainBackdrop: (ps && typeof ps.isPlainBackdrop === 'boolean') ? ps.isPlainBackdrop : undefined,
+            minCanvasWidth: (ps && typeof ps.minCanvasWidth === 'number') ? ps.minCanvasWidth : undefined,
+            minCanvasHeight: (ps && typeof ps.minCanvasHeight === 'number') ? ps.minCanvasHeight : undefined,
+            coreBounds: (ps && ps.coreBounds) ? ps.coreBounds : null,
+            manualMargin: (ps && ps.manualMargin) ? ps.manualMargin : undefined
+          };
+        });
         this.sortShelfItems();
         this.renderShelf();
         if (this.shelfItems.length > 0) {
@@ -1480,13 +1705,23 @@ class SnapJorApp {
       const items = await window.snapjorAPI.getCapturesHistory();
       this.shelfItems = (items || []).map(i => {
         const old = prevMap.get(i.id);
+        const keepOld = !!(old && old.dataUrl === i.dataUrl);
         return {
           ...i,
           pinned: !!i.pinned,
           pinnedAt: i.pinned ? (typeof i.pinnedAt === 'number' ? i.pinnedAt : (i.timestamp || parseInt(i.id, 10) || 0)) : null,
-          baseDataUrl: (old && old.dataUrl === i.dataUrl && old.baseDataUrl) ? old.baseDataUrl : i.dataUrl,
-          annotations: (old && old.dataUrl === i.dataUrl && old.annotations) ? old.annotations : [],
-          stepNumber: (old && old.dataUrl === i.dataUrl && old.stepNumber) ? old.stepNumber : 1
+          baseDataUrl: (keepOld && old.baseDataUrl) ? old.baseDataUrl : i.dataUrl,
+          annotations: (keepOld && old.annotations) ? old.annotations : [],
+          stepNumber: (keepOld && old.stepNumber) ? old.stepNumber : 1,
+          canvasBgColor: keepOld ? old.canvasBgColor : undefined,
+          isPlainBackdrop: keepOld ? old.isPlainBackdrop : undefined,
+          minCanvasWidth: keepOld ? old.minCanvasWidth : undefined,
+          minCanvasHeight: keepOld ? old.minCanvasHeight : undefined,
+          canvasWidth: keepOld ? old.canvasWidth : undefined,
+          canvasHeight: keepOld ? old.canvasHeight : undefined,
+          coreImage: keepOld ? old.coreImage : undefined,
+          coreBounds: keepOld ? old.coreBounds : undefined,
+          manualMargin: keepOld ? old.manualMargin : undefined
         };
       });
       this.sortShelfItems();
@@ -1503,7 +1738,7 @@ class SnapJorApp {
     }
   }
 
-  async onNewCapture(dataUrl) {
+  async onNewCapture(dataUrl, customToast = null, options = null) {
     // 1. Auto-save current active shelf item if any
     this.saveActiveShelfItemState();
 
@@ -1533,11 +1768,11 @@ class SnapJorApp {
 
     this.shelfItems.unshift(record);
     this.sortShelfItems();
-    this.loadShelfItemIntoEditor(record);
-    this.renderShelf();
     this.applyDefaultTool();
+    this.loadShelfItemIntoEditor(record, options);
+    this.renderShelf();
     if (this.combiner) this.combiner.renderHistoryPicker();
-    this.showToast('📸 แคปเจอร์สำเร็จ! บันทึกลงประวัติเรียบร้อยแล้ว');
+    this.showToast(customToast || '📸 แคปเจอร์สำเร็จ! บันทึกลงประวัติเรียบร้อยแล้ว');
   }
 
   getItemIsoDate(item) {
@@ -1584,12 +1819,14 @@ class SnapJorApp {
     }
 
     const visibleItems = this.shelfItems.slice(0, MAX_SHELF_ITEMS);
-    const pinTitle = t ? t('dyn.pinToFirst') : 'ปักหมุดให้อยู่อันแรก';
-    const unpinTitle = t ? t('dyn.unpinItem') : 'ยกเลิกปักหมุด';
+    const pinTitle = escapeHtml(t ? t('dyn.pinToFirst') : 'ปักหมุดให้อยู่อันแรก');
+    const unpinTitle = escapeHtml(t ? t('dyn.unpinItem') : 'ยกเลิกปักหมุด');
     visibleItems.forEach((item, idx) => {
       const isSelected = this.selectedShelfIds.has(item.id);
       const isActive = this.activeShelfId ? (item.id === this.activeShelfId) : (idx === 0);
       const isPinned = !!item.pinned;
+      const safeTime = escapeHtml(item.time || '');
+      const safeSrc = safeImageSrc(item.dataUrl);
       const div = document.createElement('div');
       div.className = `shelf-item ${isActive ? 'active' : ''} ${isSelected ? 'selected-batch' : ''} ${isPinned ? 'is-pinned' : ''}`;
       div.dataset.id = item.id;
@@ -1600,8 +1837,8 @@ class SnapJorApp {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
         ${isPinned ? `<button type="button" class="shelf-item-pin-badge" title="${unpinTitle}">📌</button>` : ''}
-        <img src="${item.dataUrl}" alt="Capture">
-        <span class="shelf-item-badge">${item.time || ''}</span>
+        <img src="${safeSrc}" alt="Capture" decoding="async">
+        <span class="shelf-item-badge">${safeTime}</span>
         <div class="shelf-item-actions">
           <button class="shelf-item-btn btn-item-pin ${isPinned ? 'pinned' : ''}" title="${isPinned ? unpinTitle : pinTitle}">
             <span style="font-size:12px; line-height:1;">📌</span>
@@ -1916,14 +2153,17 @@ class SnapJorApp {
     }
 
     const modal = document.getElementById('modal-history-library');
-    const lblOpen = t ? t('dyn.libOpen') : '✏️ เปิด';
-    const lblSave = t ? t('dyn.libSave') : '💾 บันทึก';
+    const lblOpen = escapeHtml(t ? t('dyn.libOpen') : '✏️ เปิด');
+    const lblSave = escapeHtml(t ? t('dyn.libSave') : '💾 บันทึก');
 
-    const pinTitle = t ? t('dyn.pinToFirst') : 'ปักหมุดให้อยู่อันแรก';
-    const unpinTitle = t ? t('dyn.unpinItem') : 'ยกเลิกปักหมุด';
+    const pinTitle = escapeHtml(t ? t('dyn.pinToFirst') : 'ปักหมุดให้อยู่อันแรก');
+    const unpinTitle = escapeHtml(t ? t('dyn.unpinItem') : 'ยกเลิกปักหมุด');
 
     filtered.forEach(item => {
-      const iso = this.getItemIsoDate(item);
+      const iso = escapeHtml(this.getItemIsoDate(item));
+      const safeDate = escapeHtml(item.date || '-');
+      const safeTime = escapeHtml(item.time || '');
+      const safeSrc = safeImageSrc(item.dataUrl);
       const isActive = item.id === this.activeShelfId;
       const isPinned = !!item.pinned;
       const card = document.createElement('div');
@@ -1931,11 +2171,11 @@ class SnapJorApp {
       card.innerHTML = `
         <div class="lib-card-thumb">
           ${isPinned ? `<span class="lib-card-pin-badge">📌 Pinned</span>` : ''}
-          <img src="${item.dataUrl}" alt="Capture" loading="lazy">
+          <img src="${safeSrc}" alt="Capture" loading="lazy" decoding="async">
         </div>
         <div class="lib-card-meta">
-          <span>📅 ${iso || item.date || '-'}</span>
-          <span>🕒 ${item.time || ''}</span>
+          <span>📅 ${iso || safeDate}</span>
+          <span>🕒 ${safeTime}</span>
         </div>
         <div class="lib-card-actions">
           <button class="lib-card-btn btn-lib-open">${lblOpen}</button>
@@ -2145,6 +2385,7 @@ class SnapJorApp {
     this.editor.bgImage = null;
     this.editor.annotations = [];
     this.editor.render();
+    if (this.editor.updateScrollbars) this.editor.updateScrollbars();
     document.getElementById('empty-state').style.display = 'flex';
     document.getElementById('canvas-container').style.display = 'none';
     this.showToast('ล้างประวัติภาพทั้งหมดเรียบร้อยแล้ว');
@@ -2203,6 +2444,291 @@ class SnapJorApp {
     await this.pinImageDataUrl(dataUrl, this.editor.canvas.width, this.editor.canvas.height);
   }
 
+  // 8.6 NEW BLANK IMAGE & NEW FROM CLIPBOARD (Issue #9)
+  setupNewImageMenu() {
+    const wrap = document.getElementById('new-dropdown-wrap');
+    const btnMenu = document.getElementById('btn-new-menu');
+    const menu = document.getElementById('new-dropdown-menu');
+    const optBlank = document.getElementById('opt-new-blank');
+    const optClip = document.getElementById('opt-new-clipboard');
+    const modal = document.getElementById('modal-new-image');
+    const btnClose = document.getElementById('btn-close-new-image');
+    const btnCancel = document.getElementById('btn-cancel-new-image');
+    const btnConfirm = document.getElementById('btn-confirm-new-image');
+    const inputW = document.getElementById('input-new-width');
+    const inputH = document.getElementById('input-new-height');
+    const selectBg = document.getElementById('select-new-bg');
+    const inputBgColor = document.getElementById('input-new-bg-color');
+
+    const closeDropdown = () => {
+      if (wrap) wrap.classList.remove('active');
+    };
+
+    const positionNewMenu = () => {
+      if (!menu || !btnMenu) return;
+      const rect = btnMenu.getBoundingClientRect();
+      const menuW = 272;
+      const left = Math.max(8, Math.min(window.innerWidth - menuW - 8, Math.round(rect.left)));
+      menu.style.left = left + 'px';
+      menu.style.top = Math.round(rect.bottom + 6) + 'px';
+    };
+
+    if (wrap && btnMenu && menu) {
+      btnMenu.onclick = (e) => {
+        e.stopPropagation();
+        const captureWrap = document.getElementById('capture-dropdown-wrapper');
+        if (captureWrap) captureWrap.classList.remove('active');
+        const willOpen = !wrap.classList.contains('active');
+        if (willOpen) positionNewMenu();
+        wrap.classList.toggle('active');
+      };
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#new-dropdown-wrap')) {
+          closeDropdown();
+        }
+      });
+      window.addEventListener('resize', closeDropdown);
+    }
+
+    this.openNewImageModal = () => {
+      closeDropdown();
+      if (modal) modal.style.display = 'flex';
+    };
+
+    const closeModal = () => {
+      if (modal) modal.style.display = 'none';
+    };
+
+    if (optBlank) {
+      optBlank.onclick = (e) => {
+        e.stopPropagation();
+        this.openNewImageModal();
+      };
+    }
+    if (optClip) {
+      optClip.onclick = async (e) => {
+        e.stopPropagation();
+        closeDropdown();
+        await this.createNewFromClipboard();
+      };
+    }
+
+    if (btnClose) btnClose.onclick = closeModal;
+    if (btnCancel) btnCancel.onclick = closeModal;
+    if (modal) {
+      modal.onclick = (e) => {
+        if (e.target === modal) closeModal();
+      };
+    }
+
+    document.querySelectorAll('.new-preset-btn').forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll('.new-preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (inputW) inputW.value = btn.dataset.w || '1280';
+        if (inputH) inputH.value = btn.dataset.h || '720';
+      };
+    });
+
+    if (selectBg && inputBgColor) {
+      selectBg.onchange = () => {
+        inputBgColor.style.display = (selectBg.value === 'custom') ? 'inline-block' : 'none';
+      };
+    }
+
+    if (btnConfirm) {
+      btnConfirm.onclick = async () => {
+        const w = Math.max(100, Math.min(4000, parseInt(inputW ? inputW.value : '1280', 10) || 1280));
+        const h = Math.max(100, Math.min(4000, parseInt(inputH ? inputH.value : '720', 10) || 720));
+        let bg = selectBg ? selectBg.value : 'transparent';
+        if (bg === 'custom' && inputBgColor) bg = inputBgColor.value || '#FFFFFF';
+        closeModal();
+        await this.createNewBlankImage(w, h, bg);
+      };
+    }
+  }
+
+  async createNewBlankImage(width = 1280, height = 720, bgColor = 'transparent') {
+    const off = document.createElement('canvas');
+    off.width = width;
+    off.height = height;
+    const ctx = off.getContext('2d');
+    if (bgColor && bgColor !== 'transparent') {
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(0, 0, width, height);
+    }
+    const dataUrl = off.toDataURL('image/png');
+    await this.onNewCapture(dataUrl, `🖼️ สร้างหน้าเปล่าใหม่ ${width} × ${height} px เรียบร้อย!`);
+  }
+
+  async createNewFromClipboard() {
+    const openClipboardAsMovable = async (dataUrl, sizeLabel = '') => {
+      await this.onNewCapture(
+        dataUrl,
+        `📋 สร้างหน้าใหม่จาก Clipboard${sizeLabel} เรียบร้อย! (ใช้เครื่องมือเลือก V ขยับ/ย่อขยายได้ทันที)`,
+        { asMovableLayer: true }
+      );
+    };
+
+    // 1. Try native Electron clipboard (DIB / PNG / JPEG / Explorer file / HTML data URI)
+    if (window.snapjorAPI && window.snapjorAPI.readImageFromClipboard) {
+      try {
+        const res = await window.snapjorAPI.readImageFromClipboard();
+        if (res && res.success && res.dataUrl) {
+          const sizeLabel = (res.width && res.height) ? ` (${res.width} × ${res.height} px)` : '';
+          await openClipboardAsMovable(res.dataUrl, sizeLabel);
+          return;
+        }
+      } catch (err) {
+        console.warn('IPC readImageFromClipboard failed, falling back to navigator.clipboard:', err);
+      }
+    }
+    // 2. Fallback to Chromium Web Clipboard API (handles webp / browser-copied image blobs)
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const imgType = item.types.find((t) => t.startsWith('image/'));
+        if (imgType) {
+          const blob = await item.getType(imgType);
+          const dataUrl = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => resolve(ev.target.result);
+            reader.onerror = reject;
+            reader.readAsDataURL(blob);
+          });
+          await openClipboardAsMovable(dataUrl);
+          return;
+        }
+      }
+      this.showToast('⚠️ ไม่พบรูปภาพใน Clipboard (คัดลอกรูปมาก่อนแล้วลองใหม่อีกครั้ง)');
+    } catch (_) {
+      this.showToast('⚠️ ไม่พบรูปภาพใน Clipboard (คัดลอกรูปมาก่อนแล้วลองใหม่อีกครั้ง)');
+    }
+  }
+
+  // 8.7 STICKERS & STAMPS PICKER PALETTE (Issue #7)
+  setupStickerPicker() {
+    const quickBar = document.getElementById('sticker-quick-bar');
+    const btnMore = document.getElementById('btn-open-sticker-palette');
+    const popover = document.getElementById('sticker-palette-popover');
+    if (!quickBar) return;
+
+    const selectSticker = (cfg) => {
+      this.editor.activeSticker = {
+        kind: cfg.kind || 'emoji',
+        value: cfg.value || '✅',
+        bgColor: cfg.bgColor || '#10B981',
+        textColor: cfg.textColor || '#FFFFFF'
+      };
+      quickBar.querySelectorAll('.sticker-chip').forEach((c) => {
+        const match = (c.dataset.kind === this.editor.activeSticker.kind && c.dataset.val === this.editor.activeSticker.value);
+        c.classList.toggle('active', match);
+      });
+      if (this.editor.selectedAnnotation && this.editor.selectedAnnotation.type === 'sticker') {
+        this.editor.selectedAnnotation.kind = this.editor.activeSticker.kind;
+        this.editor.selectedAnnotation.value = this.editor.activeSticker.value;
+        this.editor.selectedAnnotation.bgColor = this.editor.activeSticker.bgColor;
+        this.editor.selectedAnnotation.textColor = this.editor.activeSticker.textColor;
+        this.editor.saveState();
+        this.editor.render();
+      }
+    };
+
+    quickBar.querySelectorAll('.sticker-chip').forEach((chip) => {
+      chip.onclick = () => {
+        selectSticker({
+          kind: chip.dataset.kind || 'emoji',
+          value: chip.dataset.val || '✅',
+          bgColor: chip.dataset.bg || '#10B981'
+        });
+      };
+    });
+
+    if (!btnMore || !popover) return;
+
+    const categories = [
+      {
+        title: '🏷️ ป้ายงาน & QA (Status Badges)',
+        items: [
+          { kind: 'badge', value: 'OK', bgColor: '#10B981' },
+          { kind: 'badge', value: 'PASS', bgColor: '#0EA5E9' },
+          { kind: 'badge', value: 'BUG', bgColor: '#EF4444' },
+          { kind: 'badge', value: 'FAIL', bgColor: '#DC2626' },
+          { kind: 'badge', value: 'FIX', bgColor: '#F59E0B' },
+          { kind: 'badge', value: 'CHECK', bgColor: '#6366F1' },
+          { kind: 'badge', value: 'NEW', bgColor: '#8B5CF6' },
+          { kind: 'badge', value: 'WIP', bgColor: '#475569' },
+          { kind: 'badge', value: 'URGENT', bgColor: '#E11D48' },
+          { kind: 'badge', value: 'APPROVED', bgColor: '#059669' }
+        ]
+      },
+      {
+        title: '✅ สถานะ & แจ้งเตือน (Status)',
+        items: ['✅', '❌', '⚠️', '❗', '❓', '🐞', '🔒', '🔓', '📌', '🎯', '🔔', '🚫'].map((v) => ({ kind: 'emoji', value: v }))
+      },
+      {
+        title: '😊 อารมณ์ & ไฮไลต์ (Reactions)',
+        items: ['👍', '👎', '👏', '🔥', '⭐', '✨', '💡', '❤️', '🎉', '🚀', '👀', '🏆', '😎', '🤩', '🙏', '💯'].map((v) => ({ kind: 'emoji', value: v }))
+      },
+      {
+        title: '👉 ชี้จุด & เอกสาร (Pointers & Work)',
+        items: ['👉', '👈', '👆', '👇', '➡️', '⬅️', '⬆️', '⬇️', '💬', '📎', '📝', '📅', '⏱️', '💻', '📱', '⚡'].map((v) => ({ kind: 'emoji', value: v }))
+      }
+    ];
+
+    popover.innerHTML = '';
+    categories.forEach((cat) => {
+      const wrap = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'sticker-cat-title';
+      title.textContent = cat.title;
+      wrap.appendChild(title);
+
+      const grid = document.createElement('div');
+      grid.className = 'sticker-grid';
+      cat.items.forEach((it) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sticker-chip' + (it.kind === 'badge' ? ' badge-chip' : '');
+        if (it.kind === 'badge') b.style.background = it.bgColor;
+        b.textContent = it.value;
+        b.onclick = () => {
+          selectSticker(it);
+          popover.style.display = 'none';
+        };
+        grid.appendChild(b);
+      });
+      wrap.appendChild(grid);
+      popover.appendChild(wrap);
+    });
+
+    btnMore.onclick = (e) => {
+      e.stopPropagation();
+      if (popover.style.display !== 'none') {
+        popover.style.display = 'none';
+        return;
+      }
+      const rect = btnMore.getBoundingClientRect();
+      popover.style.display = 'flex';
+      const popRect = popover.getBoundingClientRect();
+      const left = Math.max(10, Math.min(rect.left, window.innerWidth - popRect.width - 12));
+      const top = Math.min(rect.bottom + 8, window.innerHeight - popRect.height - 12);
+      popover.style.left = `${Math.round(left)}px`;
+      popover.style.top = `${Math.round(top)}px`;
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      if (popover.style.display !== 'none' && !popover.contains(e.target) && e.target !== btnMore) {
+        popover.style.display = 'none';
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popover.style.display !== 'none') {
+        popover.style.display = 'none';
+      }
+    });
+  }
+
   // 8.5 RIGHT-CLICK CONTEXT MENU FOR CANVAS & HISTORY THUMBNAILS (Issue #6)
   setupImageContextMenu() {
     this._ctxMenuEl = document.getElementById('image-context-menu');
@@ -2225,20 +2751,68 @@ class SnapJorApp {
 
     if (this.viewport) {
       this.viewport.addEventListener('contextmenu', (e) => {
-        if (!this.editor || !this.editor.bgImage) return;
         // Let native text selection context menu work while editing text inside Callout/Text box
         if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) return;
         e.preventDefault();
         const i18n = window.SnapJorI18n;
         const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
-        const canUndo = !!(this.editor && Array.isArray(this.editor.history) && this.editor.history.length > 0);
-        this.showImageContextMenu(e.clientX, e.clientY, [
-          { label: tr('ctx.copy', '📋 คัดลอกรูปภาพ'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard() },
+
+        // Empty state (no image open yet): offer quick Paste & New Image right from context menu!
+        if (!this.editor || !this.editor.bgImage) {
+          this.showImageContextMenu(e.clientX, e.clientY, [
+            { label: tr('ctx.paste', '📥 วางรูปภาพ'), kbd: 'Ctrl+V', variant: 'primary', onClick: () => this.pasteFromClipboard() },
+            { label: tr('nav.newBlank', '🖼️ สร้างภาพเปล่าใหม่'), kbd: 'Ctrl+N', onClick: () => this.openNewImageModal && this.openNewImageModal() }
+          ]);
+          return;
+        }
+
+        const canUndo = !!(this.editor && Array.isArray(this.editor.history) && this.editor.history.length > 1);
+        const curBg = (this.editor && this.editor.canvasBgColor) ? this.editor.canvasBgColor : 'transparent';
+        const sel = this.editor.selectedAnnotation;
+        const isImgSelected = !!(sel && sel.type === 'image_layer');
+        const clearSelection = () => {
+          this.editor.deselectAll();
+          this.editor.render();
+          this.showToast(tr('dyn.selectionCleared', '✨ เคลียร์การเลือกแล้ว (พร้อมคัดลอกภาพทั้งหมด)'));
+        };
+
+        const menuEntries = [];
+        if (isImgSelected) {
+          menuEntries.push(
+            { label: tr('ctx.copySelected', '📋 คัดลอกเฉพาะรูปที่เลือก'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard(false) },
+            { label: tr('ctx.copyAll', '🖼️ คัดลอกภาพทั้งหมด'), onClick: () => this.copyImageToClipboard(true) },
+            { label: tr('ctx.clearSelection', '🧹 เคลียร์การเลือกรูป'), kbd: 'Esc', onClick: clearSelection }
+          );
+        } else {
+          menuEntries.push({ label: tr('ctx.copy', '📋 คัดลอกรูปภาพ'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard(true) });
+          if (sel) {
+            menuEntries.push({ label: tr('ctx.clearSelectionObj', '🧹 เคลียร์การเลือก'), kbd: 'Esc', onClick: clearSelection });
+          }
+        }
+
+        menuEntries.push(
+          { label: tr('ctx.paste', '📥 วางรูปภาพ'), kbd: 'Ctrl+V', onClick: () => this.pasteFromClipboard() },
           { label: tr('ctx.save', '💾 บันทึกรูปภาพ'), kbd: 'Ctrl+S', onClick: () => this.saveImageToFile() },
           { label: tr('ctx.float', '🪟 ลอยหน้าจอ'), kbd: 'Ctrl+P', onClick: () => this.pinCurrentImageToScreen() },
           { separator: true },
+          {
+            type: 'bg-swatches',
+            title: tr('ctx.bgColor', '🎨 สีพื้นหลัง (Background)'),
+            currentColor: curBg,
+            onPreview: (color) => {
+              this.editor.setCanvasBackground(color, false);
+            },
+            onSelect: (color, labelText) => {
+              this.editor.setCanvasBackground(color, true);
+              const label = labelText || (color === 'transparent' ? 'โปร่งใส / ปกติ' : color);
+              this.showToast(`🎨 เปลี่ยนสีพื้นหลังเป็น ${label} แล้ว`);
+            }
+          },
+          { separator: true },
           { label: tr('ctx.undo', '↩️ ย้อนกลับ'), kbd: 'Ctrl+Z', disabled: !canUndo, onClick: () => this.editor.undo() }
-        ]);
+        );
+
+        this.showImageContextMenu(e.clientX, e.clientY, menuEntries);
       });
     }
   }
@@ -2260,6 +2834,91 @@ class SnapJorApp {
         const sep = document.createElement('div');
         sep.className = 'ctx-menu-sep';
         menu.appendChild(sep);
+        return;
+      }
+      if (entry.type === 'bg-swatches') {
+        const wrap = document.createElement('div');
+        wrap.className = 'ctx-bg-section';
+
+        const title = document.createElement('div');
+        title.className = 'ctx-bg-title';
+        title.textContent = entry.title || '🎨 สีพื้นหลัง';
+        wrap.appendChild(title);
+
+        const row = document.createElement('div');
+        row.className = 'ctx-bg-row';
+
+        const presets = [
+          // Row 1: Neutrals & Cool Tones
+          { val: 'transparent', label: 'โปร่งใส / ปกติ' },
+          { val: '#FFFFFF', label: 'ขาว (#FFFFFF)' },
+          { val: '#CBD5E1', label: 'เทากลาง (#CBD5E1)' },
+          { val: '#475569', label: 'เทาเข้ม (#475569)' },
+          { val: '#0F172A', label: 'น้ำเงินเข้ม (#0F172A)' },
+          { val: '#000000', label: 'ดำสนิท (#000000)' },
+          { val: '#2563EB', label: 'น้ำเงินสด (#2563EB)' },
+          { val: '#0EA5E9', label: 'ฟ้าสด (#0EA5E9)' },
+          { val: '#7C3AED', label: 'ม่วงสด (#7C3AED)' },
+          // Row 2: Vibrant Accents & Stylish Gradients
+          { val: '#10B981', label: 'เขียวสด (#10B981)' },
+          { val: '#FACC15', label: 'เหลืองสด (#FACC15)' },
+          { val: '#F97316', label: 'ส้มสด (#F97316)' },
+          { val: '#EF4444', label: 'แดงสด (#EF4444)' },
+          { val: '#EC4899', label: 'ชมพูสด (#EC4899)' },
+          { val: 'grad:#3B82F6,#8B5CF6', label: 'ไล่สี น้ำเงิน–ม่วง', css: 'linear-gradient(135deg, #3B82F6, #8B5CF6)' },
+          { val: 'grad:#F97316,#EC4899', label: 'ไล่สี ส้ม–ชมพู', css: 'linear-gradient(135deg, #F97316, #EC4899)' },
+          { val: 'grad:#10B981,#06B6D4', label: 'ไล่สี เขียว–ฟ้า', css: 'linear-gradient(135deg, #10B981, #06B6D4)' }
+        ];
+
+        const curLower = String(entry.currentColor || 'transparent').toLowerCase();
+        presets.forEach((p) => {
+          const sw = document.createElement('button');
+          sw.type = 'button';
+          sw.className = 'ctx-bg-swatch' + (p.val === 'transparent' ? ' is-transparent' : '') + (curLower === p.val.toLowerCase() ? ' active' : '');
+          sw.title = p.label;
+          if (p.css) {
+            sw.style.background = p.css;
+          } else if (p.val !== 'transparent') {
+            sw.style.backgroundColor = p.val;
+          }
+          sw.onclick = (ev) => {
+            ev.stopPropagation();
+            this.hideImageContextMenu();
+            if (typeof entry.onSelect === 'function') entry.onSelect(p.val, p.label);
+          };
+          row.appendChild(sw);
+        });
+
+        // Custom color wheel picker (uses persistent body input so OS color dialog blur never cancels selection!)
+        const customBtn = document.createElement('button');
+        customBtn.type = 'button';
+        customBtn.className = 'ctx-bg-swatch ctx-bg-custom';
+        customBtn.title = 'เลือกสีพื้นหลังเอง (Custom Color)';
+        customBtn.textContent = '🎨';
+        customBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          let picker = document.getElementById('snapjor-ctx-bg-picker');
+          if (!picker) {
+            picker = document.createElement('input');
+            picker.id = 'snapjor-ctx-bg-picker';
+            picker.type = 'color';
+            picker.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0;width:1px;height:1px;';
+            document.body.appendChild(picker);
+          }
+          picker.value = (entry.currentColor && entry.currentColor.startsWith('#')) ? entry.currentColor : '#E0F2FE';
+          picker.oninput = () => {
+            if (typeof entry.onPreview === 'function') entry.onPreview(picker.value);
+          };
+          picker.onchange = () => {
+            if (typeof entry.onSelect === 'function') entry.onSelect(picker.value);
+          };
+          this.hideImageContextMenu();
+          picker.click();
+        };
+        row.appendChild(customBtn);
+
+        wrap.appendChild(row);
+        menu.appendChild(wrap);
         return;
       }
       const btn = document.createElement('button');
@@ -2369,19 +3028,34 @@ class SnapJorApp {
     }
   }
 
-  // 9. COPY IMAGE TO CLIPBOARD (Instant SnapJor Workflow)
-  async copyImageToClipboard() {
+  // 9. COPY IMAGE TO CLIPBOARD (Instant SnapJor Workflow + Single Selected Image Copy)
+  async copyImageToClipboard(forceWholeCanvas = false) {
     if (!this.editor.bgImage) {
       this.showToast('ยังไม่มีภาพใน Canvas ให้คัดลอก');
       return;
     }
 
-    const dataUrl = this.editor.exportToDataURL('image/png');
+    const isSelectedLayerCopy = !!(
+      !forceWholeCanvas &&
+      this.editor.selectedAnnotation &&
+      this.editor.selectedAnnotation.type === 'image_layer'
+    );
+    const layerDataUrl = isSelectedLayerCopy
+      ? this.editor.exportSelectedImageLayerToDataURL('image/png')
+      : null;
+    const copiedSingleLayer = !!layerDataUrl;
+    const dataUrl = layerDataUrl || this.editor.exportToDataURL('image/png');
+
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    const successMsg = copiedSingleLayer
+      ? tr('dyn.copiedSelectedImage', '📋 คัดลอกเฉพาะรูปที่เลือกแล้ว! (คลิกขวา → เคลียร์การเลือก หรือกด Esc เพื่อคัดลอกทั้งภาพ)')
+      : tr('dyn.copiedFullImage', '📋 คัดลอกรูปลง Clipboard แล้ว! (พร้อมกด Ctrl+V ในแอปอื่น)');
 
     if (window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
       const res = await window.snapjorAPI.copyImageToClipboard(dataUrl);
       if (res && res.success) {
-        this.showToast('📋 คัดลอกรูปลง Clipboard แล้ว! (พร้อมกด Ctrl+V ในแอปอื่น)');
+        this.showToast(successMsg);
       } else {
         this.showToast('เกิดข้อผิดพลาดในการคัดลอก: ' + (res ? res.error : 'unknown'));
       }
@@ -2392,7 +3066,7 @@ class SnapJorApp {
         await navigator.clipboard.write([
           new ClipboardItem({ 'image/png': blob })
         ]);
-        this.showToast('📋 คัดลอกรูปลง Clipboard แล้ว!');
+        this.showToast(successMsg);
       } catch (err) {
         this.showToast('คัดลอกไม่สำเร็จ: ' + err.message);
       }
@@ -2800,11 +3474,6 @@ class SnapJorApp {
       return 0;
     };
 
-    const escapeHtml = (s) => String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
     const renderVersionHistory = (versions, curVer) => {
       if (!versionListEl) return;
       const list = Array.isArray(versions) ? versions : [];
@@ -3080,11 +3749,6 @@ class SnapJorApp {
 
     let lastSnippet = '';
 
-    const escapeHtml = (s) => String(s || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
-
     const refreshMcpUI = async () => {
       try {
         const info = await window.snapjorAPI.getMcpSetupInfo();
@@ -3192,7 +3856,12 @@ class SnapJorApp {
   }
 }
 
-// Bootstrap application on DOM ready
+// Bootstrap application on DOM ready + flush any pending project save cleanly on close
 window.addEventListener('DOMContentLoaded', () => {
   window.app = new SnapJorApp();
+  window.addEventListener('beforeunload', () => {
+    if (window.app && window.app._saveShelfTimeout) {
+      window.app.saveActiveShelfItemState();
+    }
+  });
 });

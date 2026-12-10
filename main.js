@@ -165,6 +165,50 @@ let tray = null;
 let isQuitting = false;
 let isLiveScrollActive = false;
 let wasMainVisibleBeforeSnip = false;
+let wasMainFocusedBeforeSnip = false;
+let isSnipEscRegistered = false;
+
+function unregisterSnipEscapeShortcut() {
+  if (isSnipEscRegistered) {
+    try { globalShortcut.unregister('Escape'); } catch (_) { }
+    isSnipEscRegistered = false;
+  }
+}
+
+function registerSnipEscapeShortcut() {
+  try {
+    if (isSnipEscRegistered) return;
+    const ok = globalShortcut.register('Escape', () => {
+      if (isLiveScrollActive && activeLiveSnipWin && !activeLiveSnipWin.isDestroyed()) {
+        try { activeLiveSnipWin.webContents.send('live-scroll-command', 'cancel'); } catch (_) { }
+        return;
+      }
+      if (hasActiveSnipper()) {
+        cancelActiveSnipSession();
+      } else {
+        unregisterSnipEscapeShortcut();
+      }
+    });
+    isSnipEscRegistered = !!ok;
+  } catch (err) {
+    debugLog('registerSnipEscapeShortcut warning:', err);
+  }
+}
+
+function cancelActiveSnipSession() {
+  closeAllSnipperWindows();
+  restoreOverlayStateAfterSnip();
+
+  // Only return focus to SnapJor Editor if the user actually started Capture from inside a focused Editor!
+  // Otherwise (e.g. triggered via Ctrl+Q or Quick Bar while working in another app), stay on the user's current screen!
+  if (mainWindow && !mainWindow.isDestroyed() && wasMainFocusedBeforeSnip) {
+    mainWindow.show();
+    mainWindow.focus();
+    mainWindow.webContents.send('snip-cancelled');
+  }
+  wasMainVisibleBeforeSnip = false;
+  wasMainFocusedBeforeSnip = false;
+}
 
 function stopCrossDragTimer() {
   if (crossDragState.timer) {
@@ -205,6 +249,7 @@ function closeAllSnipperWindows(exceptWin = null) {
       snipDataBySenderId.clear();
       snipSessionDisplays = [];
       activeLiveSnipWin = null;
+      unregisterSnipEscapeShortcut();
     }
   } finally {
     isClosingSnippers = false;
@@ -1183,6 +1228,7 @@ function registerGlobalShortcuts() {
   const result = { capture: false, toggle: false, combiner: false };
   try {
     globalShortcut.unregisterAll();
+    isSnipEscRegistered = false;
     const config = readShortcutsConfig();
     const captureKey = config.capture || config.captureScreen || DEFAULT_SHORTCUTS.capture;
     const toggleKey = config.toggleWindow || DEFAULT_SHORTCUTS.toggleWindow;
@@ -1258,6 +1304,7 @@ function registerGlobalShortcuts() {
 
 // True Fullscreen Desktop Snip, Auto-Scroll & Panoramic Capture Flow
 function restoreOverlayStateAfterSnip() {
+  unregisterSnipEscapeShortcut();
   if (scrollHelperProc && scrollHelperReady) {
     execWinScrollCommand('STOP_AUTO').catch(() => {});
   }
@@ -1507,7 +1554,8 @@ function filterRegionsForDisplay(regions, dispBounds) {
 async function startDesktopSnipFlow(initialMode = 'all-in-one') {
   try {
     const t0 = Date.now();
-    wasMainVisibleBeforeSnip = !!(mainWindow && mainWindow.isVisible());
+    wasMainVisibleBeforeSnip = !!(mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible());
+    wasMainFocusedBeforeSnip = !!(wasMainVisibleBeforeSnip && mainWindow.isFocused());
     let hidSomething = false;
     if (widgetWindow && !widgetWindow.isDestroyed() && widgetWindow.isVisible()) {
       widgetWindow.hide();
@@ -1538,15 +1586,18 @@ async function startDesktopSnipFlow(initialMode = 'all-in-one') {
     if (!displays || displays.length === 0) {
       console.warn('desktopCapturer returned no sources or empty thumbnail');
       restoreOverlayStateAfterSnip();
-      if (mainWindow && wasMainVisibleBeforeSnip) {
+      if (mainWindow && !mainWindow.isDestroyed() && wasMainFocusedBeforeSnip) {
         mainWindow.show();
         mainWindow.focus();
       }
+      wasMainVisibleBeforeSnip = false;
+      wasMainFocusedBeforeSnip = false;
       return;
     }
 
     closeAllSnipperWindows();
     snipSessionDisplays = displays;
+    registerSnipEscapeShortcut();
 
     // Create 1 dedicated BrowserWindow per monitor so Windows Per-Monitor DPI v2 gives
     // EVERY monitor its exact native DPI (100% / 125% / 150% / 200%) with 1:1 sharpness!
@@ -2109,14 +2160,7 @@ ipcMain.handle('finish-snip', async (event, croppedDataUrl) => {
 });
 
 ipcMain.handle('cancel-snip', () => {
-  closeAllSnipperWindows();
-  restoreOverlayStateAfterSnip();
-
-  if (mainWindow && wasMainVisibleBeforeSnip) {
-    mainWindow.show();
-    mainWindow.focus();
-    mainWindow.webContents.send('snip-cancelled');
-  }
+  cancelActiveSnipSession();
   return { success: true };
 });
 
@@ -2648,6 +2692,91 @@ ipcMain.handle('copy-text-to-clipboard', (event, text) => {
   }
 });
 
+// Issue #9: Read image directly from system clipboard for "New from Clipboard"
+// Supports native bitmap/PNG/DIB, raw PNG/JPEG buffers, Explorer copied image files, and HTML/text data URLs
+ipcMain.handle('read-image-from-clipboard', () => {
+  try {
+    // 1. Standard native clipboard image (Screenshots, Snipping Tool, Paint, Browser Copy Image)
+    let img = clipboard.readImage();
+    if (img && !img.isEmpty()) {
+      const sz = img.getSize();
+      return {
+        success: true,
+        dataUrl: img.toDataURL(),
+        width: sz.width,
+        height: sz.height
+      };
+    }
+
+    // 2. Raw image buffers in clipboard formats (e.g., PNG / image/png / image/jpeg)
+    const formats = clipboard.availableFormats() || [];
+    const rawImgFormats = ['image/png', 'PNG', 'image/jpeg', 'JFIF', 'image/bmp'];
+    for (const fmt of rawImgFormats) {
+      if (formats.includes(fmt)) {
+        try {
+          const buf = clipboard.readBuffer(fmt);
+          if (buf && buf.length > 16) {
+            img = nativeImage.createFromBuffer(buf);
+            if (img && !img.isEmpty()) {
+              const sz = img.getSize();
+              return { success: true, dataUrl: img.toDataURL(), width: sz.width, height: sz.height };
+            }
+          }
+        } catch (_) {}
+      }
+    }
+
+    // 3. Copied image file from Windows File Explorer (FileNameW UTF-16LE)
+    const imageExts = /\.(png|jpe?g|webp|bmp|gif)$/i;
+    try {
+      const fileBuf = clipboard.readBuffer('FileNameW');
+      if (fileBuf && fileBuf.length > 4) {
+        const rawPath = fileBuf.toString('ucs2').replace(/\0+$/, '').trim();
+        if (rawPath && imageExts.test(rawPath) && fs.existsSync(rawPath)) {
+          img = nativeImage.createFromPath(rawPath);
+          if (img && !img.isEmpty()) {
+            const sz = img.getSize();
+            return { success: true, dataUrl: img.toDataURL(), width: sz.width, height: sz.height };
+          }
+          // Fallback for WebP/other formats via direct data URL
+          const ext = path.extname(rawPath).slice(1).toLowerCase();
+          const mime = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
+          const b64 = fs.readFileSync(rawPath).toString('base64');
+          return { success: true, dataUrl: `data:${mime};base64,${b64}`, width: 0, height: 0 };
+        }
+      }
+    } catch (_) {}
+
+    // 4. HTML clipboard containing embedded base64 data:image
+    try {
+      const html = clipboard.readHTML() || '';
+      const dataUriMatch = html.match(/src=["'](data:image\/(?:png|jpeg|jpg|webp|gif);base64,[^"']+)["']/i);
+      if (dataUriMatch && dataUriMatch[1]) {
+        return { success: true, dataUrl: dataUriMatch[1], width: 0, height: 0 };
+      }
+    } catch (_) {}
+
+    // 5. Plain text clipboard containing a data:image URL or local image path
+    try {
+      const txt = (clipboard.readText() || '').trim().replace(/^["']|["']$/g, '');
+      if (txt.startsWith('data:image/')) {
+        return { success: true, dataUrl: txt, width: 0, height: 0 };
+      }
+      if (txt && imageExts.test(txt) && fs.existsSync(txt)) {
+        img = nativeImage.createFromPath(txt);
+        if (img && !img.isEmpty()) {
+          const sz = img.getSize();
+          return { success: true, dataUrl: img.toDataURL(), width: sz.width, height: sz.height };
+        }
+      }
+    } catch (_) {}
+
+    return { success: false, empty: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
 ipcMain.on('resize-pin-window', (event, { pinId, width, height }) => {
   const win = pinnedWindows.get(pinId);
   if (!win || win.isDestroyed()) return;
@@ -2853,37 +2982,74 @@ function sortCapturesMetadata(metadata) {
   });
 }
 
-// IPC: Persistent Captures Library & History
+function resolveSafeCapturePath(filename) {
+  const safeName = path.basename(String(filename || ''));
+  if (!safeName || safeName === '.' || safeName === '..') return null;
+  const baseDir = path.resolve(capturesDir);
+  const target = path.resolve(baseDir, safeName);
+  if (!target.startsWith(baseDir + path.sep) && target !== baseDir) return null;
+  return target;
+}
+
+function getCaptureProjectPath(id) {
+  const safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return null;
+  return path.join(capturesDir, `capture_${safeId}.project.json`);
+}
+
+// IPC: Persistent Captures Library & History (concurrent batched reads for snappy startup!)
 ipcMain.handle('get-captures-history', async () => {
   const metadata = sortCapturesMetadata(readCapturesMetadata());
-  // Map files to base64 data URLs for fast renderer display
-  const items = [];
-  for (const item of metadata) {
-    const filePath = path.join(capturesDir, item.filename);
-    if (fs.existsSync(filePath)) {
+  const results = new Array(metadata.length);
+  const CONCURRENCY = 8;
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < metadata.length) {
+      const idx = cursor++;
+      const item = metadata[idx];
+      if (!item || !item.filename) continue;
+      const filePath = resolveSafeCapturePath(item.filename);
+      if (!filePath || !fs.existsSync(filePath)) continue;
       try {
-        const fileBuf = await fs.promises.readFile(filePath);
+        const projPath = getCaptureProjectPath(item.id);
+        const [fileBuf, rawProj] = await Promise.all([
+          fs.promises.readFile(filePath),
+          (projPath && fs.existsSync(projPath)) ? fs.promises.readFile(projPath, 'utf8').catch(() => null) : Promise.resolve(null)
+        ]);
         const parsedTs = typeof item.timestamp === 'number'
           ? item.timestamp
           : (parseInt(item.id, 10) || (await fs.promises.stat(filePath)).mtimeMs || Date.now());
         const isoDate = item.isoDate || toLocalIsoDate(parsedTs);
-        items.push({
+        let projectState = null;
+        if (rawProj) {
+          try {
+            projectState = JSON.parse(rawProj);
+          } catch (projErr) {
+            console.warn('Failed to parse project state:', projPath, projErr);
+          }
+        }
+        results[idx] = {
           id: item.id,
-          filename: item.filename,
+          filename: path.basename(filePath),
           time: item.time,
           date: item.date,
           timestamp: parsedTs,
           isoDate,
           pinned: !!item.pinned,
           pinnedAt: item.pinned ? (typeof item.pinnedAt === 'number' ? item.pinnedAt : parsedTs) : null,
-          dataUrl: `data:image/png;base64,${fileBuf.toString('base64')}`
-        });
+          dataUrl: `data:image/png;base64,${fileBuf.toString('base64')}`,
+          projectState
+        };
       } catch (e) {
         console.warn('Failed to read capture file:', filePath, e);
       }
     }
   }
-  return items;
+
+  const workers = Array.from({ length: Math.min(CONCURRENCY, metadata.length) }, () => worker());
+  await Promise.all(workers);
+  return results.filter(Boolean);
 });
 
 ipcMain.handle('save-capture-to-history', async (event, dataUrl) => {
@@ -2959,15 +3125,25 @@ ipcMain.handle('toggle-pin-capture-history', async (event, id) => {
   }
 });
 
-ipcMain.handle('update-capture-in-history', async (event, { id, dataUrl }) => {
+ipcMain.handle('update-capture-in-history', async (event, { id, dataUrl, projectState }) => {
   try {
     ensureCapturesDir();
     const metadata = readCapturesMetadata();
     const item = metadata.find((i) => i.id === id);
     if (item && dataUrl) {
-      const filePath = path.join(capturesDir, item.filename);
+      const filePath = resolveSafeCapturePath(item.filename);
+      if (!filePath) return { success: false, error: 'Invalid capture path' };
       const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
       await fs.promises.writeFile(filePath, Buffer.from(base64Data, 'base64'));
+
+      const projPath = getCaptureProjectPath(item.id);
+      if (projPath) {
+        if (projectState && typeof projectState === 'object') {
+          await fs.promises.writeFile(projPath, JSON.stringify(projectState), 'utf8');
+        } else if (projectState === null && fs.existsSync(projPath)) {
+          await fs.promises.unlink(projPath).catch(() => { });
+        }
+      }
       return { success: true };
     }
     return { success: false, error: 'Item not found' };
@@ -2985,9 +3161,13 @@ ipcMain.handle('delete-capture-from-history', async (event, idOrIds) => {
     for (const id of ids) {
       const item = metadata.find((i) => i.id === id);
       if (item) {
-        const filePath = path.join(capturesDir, item.filename);
-        if (fs.existsSync(filePath)) {
+        const filePath = resolveSafeCapturePath(item.filename);
+        if (filePath && fs.existsSync(filePath)) {
           await fs.promises.unlink(filePath).catch(() => { });
+        }
+        const projPath = getCaptureProjectPath(item.id);
+        if (projPath && fs.existsSync(projPath)) {
+          await fs.promises.unlink(projPath).catch(() => { });
         }
       }
     }
@@ -3043,9 +3223,13 @@ ipcMain.handle('clear-captures-history', async () => {
     ensureCapturesDir();
     const metadata = readCapturesMetadata();
     for (const item of metadata) {
-      const filePath = path.join(capturesDir, item.filename);
-      if (fs.existsSync(filePath)) {
+      const filePath = resolveSafeCapturePath(item.filename);
+      if (filePath && fs.existsSync(filePath)) {
         await fs.promises.unlink(filePath).catch(() => { });
+      }
+      const projPath = getCaptureProjectPath(item.id);
+      if (projPath && fs.existsSync(projPath)) {
+        await fs.promises.unlink(projPath).catch(() => { });
       }
     }
     writeCapturesMetadata([]);
