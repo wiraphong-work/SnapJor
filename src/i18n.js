@@ -241,6 +241,11 @@
       'dyn.copiedSelectedImage': '📋 คัดลอกเฉพาะรูปที่เลือกแล้ว! (คลิกขวา → เคลียร์การเลือก หรือกด Esc เพื่อคัดลอกทั้งภาพ)',
       'dyn.copiedFullImage': '📋 คัดลอกรูปลง Clipboard แล้ว! (พร้อมกด Ctrl+V ในแอปอื่น)',
       'dyn.selectionCleared': '✨ เคลียร์การเลือกแล้ว (พร้อมคัดลอกภาพทั้งหมด)',
+      'dyn.copiedText': '📝 คัดลอกข้อความลงคลิปบอร์ดแล้ว!',
+      'dyn.copiedSelectedText': '📝 คัดลอกข้อความที่เลือกแล้ว! (กด Esc เพื่อเคลียร์การเลือกและคัดลอกภาพ)',
+      'dyn.copiedObject': '📑 คัดลอกกรอบที่เลือกแล้ว! กด Ctrl+V เพื่อวางเป็นอีกอัน (กด Esc เพื่อคัดลอกรูปภาพ)',
+      'dyn.pastedObject': '✨ วางสำเนากรอบที่คัดลอกแล้ว! (ลากย้ายหรือกด Ctrl+V วางเพิ่มได้อีก)',
+      'dyn.duplicatedObject': '✨ ทำสำเนากรอบที่เลือกเพิ่มอีกอันแล้ว!',
 
       // New Blank Image Modal (Issue #9)
       'modal.newTitle': '🖼️ สร้างภาพเปล่าใหม่ (New Image)',
@@ -274,7 +279,13 @@
       'ctx.isToolDefault': 'เป็นเครื่องมือเริ่มต้นอยู่แล้ว',
       'ctx.useToolNow': 'เลือกใช้งานตอนนี้',
       'ctx.resetToolDefault': 'คืนค่าเริ่มต้นเป็น Step (1, 2, 3)',
-      'ctx.bgColor': '🎨 สีพื้นหลัง (Background)'
+      'ctx.bgColor': '🎨 สีพื้นหลัง (Background)',
+      'ctx.copyText': '📝 คัดลอกข้อความ (Copy Text)',
+      'ctx.editText': '✏️ แก้ไขข้อความ',
+      'ctx.copyObject': '📑 คัดลอกกรอบนี้ (Copy)',
+      'ctx.duplicateObject': '✨ ทำสำเนาอีกอัน (Duplicate)',
+      'ctx.pasteObject': '📥 วางกรอบที่คัดลอกไว้',
+      'ctx.copyTextOnly': '📝 คัดลอกเฉพาะตัวอักษร'
     },
     en: {
       // Titlebar
@@ -512,6 +523,11 @@
       'dyn.copiedSelectedImage': '📋 Copied selected image only! (Right-click → Clear Selection or Esc to copy all)',
       'dyn.copiedFullImage': '📋 Copied image to Clipboard! (Ready to Ctrl+V)',
       'dyn.selectionCleared': '✨ Selection cleared (ready to copy whole image)',
+      'dyn.copiedText': '📝 Text copied to clipboard!',
+      'dyn.copiedSelectedText': '📝 Selected text copied! (Press Esc to clear selection and copy image)',
+      'dyn.copiedObject': '📑 Copied selected frame! Press Ctrl+V to paste another copy (Esc to copy image)',
+      'dyn.pastedObject': '✨ Pasted copied frame! (Drag to move or press Ctrl+V again)',
+      'dyn.duplicatedObject': '✨ Duplicated selected frame!',
 
       // New Blank Image Modal (Issue #9)
       'modal.newTitle': '🖼️ New Blank Image',
@@ -545,7 +561,13 @@
       'ctx.isToolDefault': 'Already Default Tool',
       'ctx.useToolNow': 'Use Now',
       'ctx.resetToolDefault': 'Reset Default to Step (1, 2, 3)',
-      'ctx.bgColor': '🎨 Canvas Background'
+      'ctx.bgColor': '🎨 Canvas Background',
+      'ctx.copyText': '📝 Copy Text',
+      'ctx.editText': '✏️ Edit Text',
+      'ctx.copyObject': '📑 Copy Frame / Object',
+      'ctx.duplicateObject': '✨ Duplicate Frame',
+      'ctx.pasteObject': '📥 Paste Copied Frame',
+      'ctx.copyTextOnly': '📝 Copy Text Only'
     }
   };
 

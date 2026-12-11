@@ -839,6 +839,8 @@ class TextAnnotation extends AnnotationItem {
     this.y = y;
     this.text = text || 'ข้อความ...';
     this.fontSize = options.fontSize || 24;
+    if (options.boxWidth) this.boxWidth = options.boxWidth;
+    if (options.boxHeight) this.boxHeight = options.boxHeight;
   }
 
   translate(dx, dy) {
@@ -846,10 +848,29 @@ class TextAnnotation extends AnnotationItem {
     this.y += dy;
   }
 
-  hitTest(x, y) {
-    const pad = 8;
+  getResizeHandle(x, y) {
+    if (!this.selected) return null;
+    const w = this.boxWidth || this.width || 100;
     const h = this.height || (this.fontSize * 1.35);
-    return x >= this.x - pad && x <= this.x + (this.width || 100) + pad && y >= this.y - pad && y <= this.y + h + pad;
+    const handles = get8BoxHandles(this.x - 4, this.y - 2, w + 8, h + 4);
+    return check8BoxHit(handles, x, y, 10);
+  }
+
+  resizeByHandle(handle, mouseX, mouseY) {
+    this.width = this.boxWidth || this.width || 100;
+    this.height = this.height || (this.fontSize * 1.35);
+    const minH = Math.max(24, Math.round(this.fontSize * 1.35));
+    resizeBy8BoxHandle(this, handle, mouseX, mouseY, 60, minH);
+    this.boxWidth = Math.max(60, Math.round(this.width));
+    this.boxHeight = Math.max(minH, Math.round(this.height));
+  }
+
+  hitTest(x, y) {
+    if (this.selected && this.getResizeHandle(x, y)) return true;
+    const pad = 8;
+    const w = this.boxWidth || this.width || 100;
+    const h = this.height || (this.fontSize * 1.35);
+    return x >= this.x - pad && x <= this.x + w + pad && y >= this.y - pad && y <= this.y + h + pad;
   }
 
   draw(ctx) {
@@ -858,22 +879,36 @@ class TextAnnotation extends AnnotationItem {
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
-    const lines = String(this.text || '').split('\n');
-    let maxW = 40;
-    for (const l of lines) {
-      const m = ctx.measureText(l);
-      maxW = Math.max(maxW, m.width);
-    }
-    this.width = maxW;
     const lineHeight = this.fontSize * 1.35;
-    this.height = Math.max(lineHeight, lines.length * lineHeight);
+    const rawText = String(this.text || '');
 
-    // Pure clean flat text (no box, no border, no white outline)
-    if (!this.isEditing) {
-      ctx.fillStyle = this.color || '#FF334B';
-      for (let i = 0; i < lines.length; i++) {
-        const ly = this.y + (i * lineHeight);
-        ctx.fillText(lines[i], this.x, ly);
+    if (this.boxWidth && this.boxWidth > 0) {
+      const wrapRes = wrapText(ctx, rawText, this.x, this.y, this.boxWidth, lineHeight, true);
+      const wrappedH = wrapRes ? Math.max(lineHeight, wrapRes.endY - this.y) : lineHeight;
+      this.width = this.boxWidth;
+      this.height = Math.max(this.boxHeight || 0, lineHeight, wrappedH);
+
+      if (!this.isEditing) {
+        ctx.fillStyle = this.color || '#FF334B';
+        wrapText(ctx, rawText, this.x, this.y, this.boxWidth, lineHeight, false);
+      }
+    } else {
+      const lines = rawText.split('\n');
+      let maxW = 40;
+      for (const l of lines) {
+        const m = ctx.measureText(l);
+        maxW = Math.max(maxW, m.width);
+      }
+      this.width = maxW;
+      this.height = Math.max(lineHeight, lines.length * lineHeight);
+
+      // Pure clean flat text (no box, no border, no white outline)
+      if (!this.isEditing) {
+        ctx.fillStyle = this.color || '#FF334B';
+        for (let i = 0; i < lines.length; i++) {
+          const ly = this.y + (i * lineHeight);
+          ctx.fillText(lines[i], this.x, ly);
+        }
       }
     }
 
@@ -885,13 +920,14 @@ class TextAnnotation extends AnnotationItem {
   }
 
   getBounds() {
+    const w = this.boxWidth || this.width || 100;
     const h = this.height || (this.fontSize * 1.35);
     return {
       left: this.x - 8,
       top: this.y - 6,
-      right: this.x + (this.width || 100) + 8,
+      right: this.x + w + 8,
       bottom: this.y + h + 6,
-      width: (this.width || 100) + 16,
+      width: w + 16,
       height: h + 12
     };
   }
@@ -1415,8 +1451,8 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
-  if (!text) return;
+function wrapText(ctx, text, x, y, maxWidth, lineHeight, measureOnly = false) {
+  if (!text) return { endY: y };
   const safeMaxW = Math.max(20, maxWidth);
   const paras = String(text).split('\n');
   for (const para of paras) {
@@ -1433,7 +1469,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
       for (const ch of chars) {
         const test = line + ch;
         if (ctx.measureText(test).width > safeMaxW && line.length > 0) {
-          ctx.fillText(line, x, y);
+          if (!measureOnly) ctx.fillText(line, x, y);
           line = ch;
           y += lineHeight;
         } else {
@@ -1447,7 +1483,7 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
       const testLine = line ? (line + joiner + tok) : tok;
       if (ctx.measureText(testLine).width > safeMaxW) {
         if (line.length > 0) {
-          ctx.fillText(line, x, y);
+          if (!measureOnly) ctx.fillText(line, x, y);
           line = '';
           y += lineHeight;
         }
@@ -1461,10 +1497,11 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
       }
     }
     if (line) {
-      ctx.fillText(line, x, y);
+      if (!measureOnly) ctx.fillText(line, x, y);
       y += lineHeight;
     }
   }
+  return { endY: y };
 }
 
 // 10. STICKER / STAMP ANNOTATION (Issue #7: Emoji Stickers & Vector QA Status Badges)

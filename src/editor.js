@@ -17,6 +17,9 @@ class SnapJorEditor {
     this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
     this.annotations = [];
     this.selectedAnnotation = null;
+    this.copiedAnnotation = null;
+    this._copiedPasteCount = 0;
+    this._preferInternalPaste = false;
 
     // Undo / Redo Stacks
     this.history = [];
@@ -1187,11 +1190,13 @@ class SnapJorEditor {
   openInlineTextEditor(ann) {
     if (!ann) return;
 
-    // Remove any previously opened inline editor
+    // Remove any previously opened inline editor & floating bar
     if (this.activeInlineEditor && this.activeInlineEditor.parentNode) {
       this.activeInlineEditor.parentNode.removeChild(this.activeInlineEditor);
       this.activeInlineEditor = null;
     }
+    const oldBar = document.getElementById('snapjor-inline-text-bar');
+    if (oldBar && oldBar.parentNode) oldBar.parentNode.removeChild(oldBar);
 
     const isCallout = (ann instanceof CalloutAnnotation) || ann.type === 'callout';
 
@@ -1211,44 +1216,44 @@ class SnapJorEditor {
       h = Math.max(20, ptBottomRight.y - ptTopLeft.y);
     } else {
       ptTopLeft = this.canvasToClient(ann.x, ann.y);
-      const measuredW = (ann.width || 120) * canvasScale;
-      const measuredH = (ann.height || (ann.fontSize * 1.35)) * canvasScale;
-      w = Math.max(110, measuredW + 24);
-      h = Math.max(28, measuredH + 8);
+      const measuredW = (ann.boxWidth || ann.width || 160) * canvasScale;
+      const measuredH = (ann.boxHeight || ann.height || (ann.fontSize * 1.4)) * canvasScale;
+      w = Math.max(190, measuredW + 24);
+      h = Math.max(Math.round(ann.fontSize * canvasScale * 1.8) + 12, measuredH + 14);
     }
 
     // Match exact visual scale on screen without inflating larger than the callout box
     const maxFitPx = isCallout ? Math.max(9, Math.floor(h * 0.74)) : 200;
     const scaledFontSize = Math.max(9, Math.min(maxFitPx, Math.round(ann.fontSize * canvasScale)));
 
-    // Create borderless transparent textarea directly on canvas inside the shape
+    // Create resizable multiline textarea directly on canvas (Enter = newline, Ctrl+Enter = finish, right-click & Ctrl+C = Copy Text!)
     const textarea = document.createElement('textarea');
     textarea.className = isCallout ? 'snapjor-direct-canvas-input' : 'snapjor-direct-canvas-input is-plain-text';
     const currentText = ann.text || '';
-    const isDefaultPlaceholder = (currentText === 'ข้อความอธิบาย' || currentText === 'ข้อความอธิบาย...' || currentText === 'ข้อความ...' || currentText === 'Type text...');
+    const isDefaultPlaceholder = (currentText === 'ข้อความอธิบาย' || currentText === 'ข้อความอธิบาย...' || currentText === 'ข้อความ...' || currentText === 'พิมพ์ข้อความที่นี่' || currentText === 'Type text...');
     textarea.value = isDefaultPlaceholder ? '' : currentText;
     const isEn = window.SnapJorI18n && window.SnapJorI18n.getLang() === 'en';
-    textarea.placeholder = isEn ? 'Type text...' : 'พิมพ์ข้อความ...';
+    textarea.placeholder = isEn ? 'Type text... (Enter: new line • Ctrl+Enter: done)' : 'พิมพ์ข้อความ... (Enter ขึ้นบรรทัดใหม่ • Ctrl+Enter เสร็จ)';
     textarea.spellcheck = false;
 
     const textColor = isCallout ? '#FFFFFF' : (ann.color || '#FF334B');
+    const plainBorder = isCallout
+      ? 'border: none !important; background: transparent !important; resize: none !important; overflow: hidden !important; padding: 0 !important;'
+      : 'border: 1.5px dashed rgba(0, 102, 255, 0.78) !important; border-radius: 6px !important; background: rgba(255, 255, 255, 0.14) !important; backdrop-filter: blur(2px); padding: 4px 8px !important; resize: both !important; overflow: auto !important; box-sizing: border-box !important;';
 
     textarea.style.cssText = `
       position: fixed;
-      left: ${ptTopLeft.x}px;
-      top: ${ptTopLeft.y}px;
-      width: ${isCallout ? w : Math.max(180, w)}px;
+      left: ${Math.max(8, ptTopLeft.x - (isCallout ? 0 : 8))}px;
+      top: ${Math.max(8, ptTopLeft.y - (isCallout ? 0 : 4))}px;
+      width: ${w}px;
       height: ${h}px;
-      background: transparent !important;
+      min-width: ${isCallout ? 40 : 120}px;
+      min-height: ${Math.max(24, Math.round(scaledFontSize * 1.6))}px;
       color: ${textColor} !important;
       text-shadow: none !important;
-      border: none !important;
       outline: none !important;
-      box-shadow: none !important;
-      padding: 0 !important;
+      box-shadow: ${isCallout ? 'none' : '0 4px 16px rgba(15, 23, 42, 0.14)'} !important;
       margin: 0 !important;
-      resize: none !important;
-      overflow: hidden !important;
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif !important;
       font-weight: ${isCallout ? '600' : '700'} !important;
       font-size: ${scaledFontSize}px !important;
@@ -1256,27 +1261,78 @@ class SnapJorEditor {
       text-align: left !important;
       caret-color: ${textColor} !important;
       z-index: 99999 !important;
+      ${plainBorder}
     `;
 
+    // Floating quick bar above/below textarea: Copy Text + Done + Enter/Ctrl+Enter hint
+    const bar = document.createElement('div');
+    bar.id = 'snapjor-inline-text-bar';
+    bar.className = 'inline-text-action-bar';
+    const copyLbl = isEn ? '📋 Copy Text' : '📋 คัดลอกข้อความ';
+    const doneLbl = isEn ? '✓ Done (Ctrl+Enter)' : '✓ เสร็จ (Ctrl+Enter)';
+    const nlHint = isEn ? 'Enter: ↵ new line • Drag ↘ corner to resize' : 'Enter: ↵ ขึ้นบรรทัดใหม่ • ลากมุม ↘ ขยายช่องได้';
+    bar.innerHTML = `
+      <span class="inline-text-hint">${nlHint}</span>
+      <button type="button" class="inline-text-btn" id="btn-inline-copy-text">${copyLbl}</button>
+      <button type="button" class="inline-text-btn primary" id="btn-inline-done-text">${doneLbl}</button>
+    `;
+    const taLeft = Math.max(8, ptTopLeft.x - (isCallout ? 0 : 8));
+    const taTop = Math.max(8, ptTopLeft.y - (isCallout ? 0 : 4));
+    const barTop = (taTop > 54) ? (taTop - 34) : (taTop + h + 8);
+    bar.style.left = `${Math.max(8, Math.min(window.innerWidth - 420, taLeft))}px`;
+    bar.style.top = `${Math.max(8, Math.min(window.innerHeight - 40, barTop))}px`;
+
     document.body.appendChild(textarea);
+    document.body.appendChild(bar);
     this.activeInlineEditor = textarea;
 
+    const initialRenderW = textarea.offsetWidth;
+    const initialRenderH = textarea.offsetHeight;
+    let didManuallyResize = false;
+    let resizeObserver = null;
+    if (!isCallout && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        if (Math.abs(textarea.offsetWidth - initialRenderW) > 6 || Math.abs(textarea.offsetHeight - initialRenderH) > 6) {
+          didManuallyResize = true;
+        }
+        const rect = textarea.getBoundingClientRect();
+        bar.style.left = `${Math.max(8, Math.min(window.innerWidth - 420, rect.left))}px`;
+        bar.style.top = `${(rect.top > 54) ? (rect.top - 34) : Math.min(window.innerHeight - 40, rect.bottom + 8)}px`;
+      });
+      resizeObserver.observe(textarea);
+    }
+
     let isClosed = false;
-    const commit = () => {
-      if (isClosed) return;
-      isClosed = true;
+    const cleanup = () => {
       document.removeEventListener('mousedown', onDocMouseDown, true);
       window.removeEventListener('wheel', onViewportChange, true);
       window.removeEventListener('resize', onViewportChange, true);
+      if (resizeObserver) {
+        resizeObserver.disconnect();
+        resizeObserver = null;
+      }
+      if (bar.parentNode) bar.parentNode.removeChild(bar);
+      if (textarea.parentNode) textarea.parentNode.removeChild(textarea);
+      this.activeInlineEditor = null;
+    };
 
-      const val = textarea.value.trim();
+    const commit = () => {
+      if (isClosed) return;
+      isClosed = true;
+
+      if (!isCallout && (didManuallyResize || ann.boxWidth)) {
+        const padW = 16;
+        const padH = 10;
+        ann.boxWidth = Math.max(60, Math.round((textarea.offsetWidth - padW) / canvasScale));
+        ann.boxHeight = Math.max(Math.round(ann.fontSize * 1.4), Math.round((textarea.offsetHeight - padH) / canvasScale));
+      }
+
+      cleanup();
+
+      const val = textarea.value.replace(/\r\n/g, '\n').trim();
       ann.text = val || (isCallout ? 'ข้อความอธิบาย' : 'ข้อความ...');
       ann.isEditing = false;
 
-      if (textarea.parentNode) {
-        textarea.parentNode.removeChild(textarea);
-      }
-      this.activeInlineEditor = null;
       this.syncCanvasToContentBounds(24);
       this.saveState();
       this.render();
@@ -1285,19 +1341,97 @@ class SnapJorEditor {
     const cancel = () => {
       if (isClosed) return;
       isClosed = true;
-      document.removeEventListener('mousedown', onDocMouseDown, true);
-      window.removeEventListener('wheel', onViewportChange, true);
-      window.removeEventListener('resize', onViewportChange, true);
-
+      cleanup();
       ann.isEditing = false;
-      if (textarea.parentNode) {
-        textarea.parentNode.removeChild(textarea);
-      }
-      this.activeInlineEditor = null;
       this.render();
     };
 
-    // Auto-grow callout/text area dynamically as user types extra words or lines
+    const copyTextareaText = async (selectedOnly = false) => {
+      const s = textarea.selectionStart || 0;
+      const e = textarea.selectionEnd || 0;
+      const str = (selectedOnly && e > s) ? textarea.value.slice(s, e) : textarea.value;
+      if (!str) return;
+      if (window.snapjorAPI && window.snapjorAPI.copyTextToClipboard) {
+        await window.snapjorAPI.copyTextToClipboard(str);
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(str);
+      }
+      if (window.app && window.app.showToast) {
+        window.app.showToast(isEn ? '📋 Text copied to clipboard!' : '📋 คัดลอกข้อความลงคลิปบอร์ดแล้ว!');
+      }
+    };
+
+    const btnCopyText = bar.querySelector('#btn-inline-copy-text');
+    const btnDoneText = bar.querySelector('#btn-inline-done-text');
+    if (btnCopyText) {
+      btnCopyText.onclick = (e) => {
+        e.stopPropagation();
+        copyTextareaText(false);
+        textarea.focus();
+      };
+    }
+    if (btnDoneText) {
+      btnDoneText.onclick = (e) => {
+        e.stopPropagation();
+        commit();
+      };
+    }
+
+    // Right-click menu inside textarea: Cut / Copy Text / Paste Text / Select All!
+    textarea.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!window.app || !window.app.showImageContextMenu) return;
+      const hasSel = (textarea.selectionEnd || 0) > (textarea.selectionStart || 0);
+      window.app.showImageContextMenu(e.clientX, e.clientY, [
+        {
+          label: isEn ? '📋 Copy Text' : '📋 คัดลอกข้อความ',
+          kbd: 'Ctrl+C',
+          variant: 'primary',
+          disabled: !textarea.value,
+          onClick: () => { copyTextareaText(true); textarea.focus(); }
+        },
+        {
+          label: isEn ? '✂️ Cut Text' : '✂️ ตัดข้อความ',
+          kbd: 'Ctrl+X',
+          disabled: !hasSel,
+          onClick: () => {
+            const s = textarea.selectionStart || 0;
+            const en = textarea.selectionEnd || 0;
+            if (en > s) {
+              copyTextareaText(true);
+              textarea.setRangeText('', s, en, 'end');
+              textarea.dispatchEvent(new Event('input'));
+            }
+            textarea.focus();
+          }
+        },
+        {
+          label: isEn ? '📥 Paste Text' : '📥 วางข้อความ',
+          kbd: 'Ctrl+V',
+          onClick: async () => {
+            try {
+              const clipTxt = await navigator.clipboard.readText();
+              if (clipTxt) {
+                const s = textarea.selectionStart || 0;
+                const en = textarea.selectionEnd || 0;
+                textarea.setRangeText(clipTxt, s, en, 'end');
+                textarea.dispatchEvent(new Event('input'));
+              }
+            } catch (_) {}
+            textarea.focus();
+          }
+        },
+        { separator: true },
+        {
+          label: isEn ? '☑️ Select All' : '☑️ เลือกทั้งหมด',
+          kbd: 'Ctrl+A',
+          onClick: () => { textarea.focus(); textarea.select(); }
+        }
+      ]);
+    });
+
+    // Auto-grow height dynamically as user presses Enter / types extra lines
     textarea.addEventListener('input', () => {
       ann.text = textarea.value;
       if (isCallout) {
@@ -1310,29 +1444,29 @@ class SnapJorEditor {
           textarea.style.height = `${Math.max(22, newBottomRight.y - ptTopLeft.y)}px`;
         }
       } else {
-        const lines = (textarea.value || '').split('\n');
-        const maxChars = Math.max(8, ...lines.map(l => l.length));
-        const nextW = Math.max(180, Math.min(window.innerWidth - ptTopLeft.x - 20, Math.round(maxChars * scaledFontSize * 0.72) + 40));
-        const nextH = Math.max(Math.round(scaledFontSize * 1.5), Math.round(lines.length * scaledFontSize * 1.4) + 12);
-        textarea.style.width = `${nextW}px`;
-        textarea.style.height = `${nextH}px`;
+        if (!didManuallyResize && !ann.boxWidth) {
+          const lines = (textarea.value || '').split('\n');
+          const maxChars = Math.max(8, ...lines.map(l => l.length));
+          const nextW = Math.max(190, Math.min(window.innerWidth - ptTopLeft.x - 24, Math.round(maxChars * scaledFontSize * 0.72) + 44));
+          textarea.style.width = `${nextW}px`;
+        }
+        // Always auto-expand height cleanly when pressing Enter onto new lines
+        const prevH = textarea.offsetHeight;
+        if (textarea.scrollHeight > prevH + 2) {
+          textarea.style.height = `${Math.min(window.innerHeight - taTop - 48, textarea.scrollHeight + 10)}px`;
+        }
       }
     });
 
-    // Keyboard handling
+    // Keyboard handling: Enter = newline! Ctrl+Enter or Esc = commit & finish!
     textarea.addEventListener('keydown', (e) => {
       e.stopPropagation(); // Don't trigger canvas hotkeys (V, S, Delete, etc.)
       if (e.key === 'Escape') {
         e.preventDefault();
         commit();
-      } else if (e.key === 'Enter') {
-        if (e.shiftKey || e.ctrlKey || e.metaKey) {
-          // Allow multi-line
-        } else {
-          // SnapJor Style: Enter commits the text!
-          e.preventDefault();
-          commit();
-        }
+      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        commit();
       }
     });
 
@@ -1341,12 +1475,15 @@ class SnapJorEditor {
     });
 
     const onDocMouseDown = (e) => {
-      if (e.target !== textarea) {
-        commit();
+      const ctxMenu = document.getElementById('image-context-menu');
+      if (e.target === textarea || bar.contains(e.target) || (ctxMenu && ctxMenu.contains(e.target))) {
+        return;
       }
+      commit();
     };
 
-    const onViewportChange = () => {
+    const onViewportChange = (e) => {
+      if (e && e.target === textarea) return;
       commit();
     };
 
@@ -2742,6 +2879,50 @@ class SnapJorEditor {
     }
     this.render();
     return true;
+  }
+
+  // Copy & Paste / Duplicate selected annotation frame (Text, Callout, Shapes, Arrows, etc.)
+  copyAnnotation(ann = this.selectedAnnotation) {
+    if (!ann || ann.type === 'image_layer') return false;
+    const copy = this.cloneAnnotation(ann);
+    copy.selected = false;
+    copy.isEditing = false;
+    this.copiedAnnotation = copy;
+    this._copiedPasteCount = 0;
+    this._preferInternalPaste = true;
+    return true;
+  }
+
+  pasteAnnotation(sourceAnn = this.copiedAnnotation, isDirectDuplicate = false) {
+    if (!this.bgImage || !sourceAnn || sourceAnn.type === 'image_layer') return null;
+    const pasted = this.cloneAnnotation(sourceAnn);
+    pasted.isEditing = false;
+
+    let stepMultiplier = 1;
+    if (!isDirectDuplicate && sourceAnn === this.copiedAnnotation) {
+      this._copiedPasteCount = (this._copiedPasteCount || 0) + 1;
+      stepMultiplier = this._copiedPasteCount;
+    }
+    const offset = 24 * stepMultiplier;
+    if (typeof pasted.translate === 'function') {
+      pasted.translate(offset, offset);
+    }
+
+    if (pasted.type === 'step') {
+      pasted.stepNumber = this.stepNumber++;
+      this.updateStepUI();
+    }
+
+    this.deselectAll();
+    pasted.selected = true;
+    this.selectedAnnotation = pasted;
+    this.annotations.push(pasted);
+
+    this.syncCanvasToContentBounds(24);
+    this.saveState();
+    this.render();
+    this.updateSelectionUI();
+    return pasted;
   }
 
   // UI status callbacks

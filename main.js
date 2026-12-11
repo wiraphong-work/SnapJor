@@ -3595,6 +3595,11 @@ ipcMain.handle('check-for-update', async () => {
 
     const hasUpdate = compareSemver(remoteData.version, settings.currentVersion) > 0;
     const versions = buildMergedVersionList(remoteData, releasesPrefix, settings.currentVersion);
+    const latestEntry = versions.find(v => compareSemver(v.version, remoteData.version) === 0);
+    let resolvedUrl = remoteData.downloadUrl || (latestEntry && latestEntry.downloadUrl) || fallbackZip;
+    if (resolvedUrl && resolvedUrl.endsWith('/app-update.zip')) {
+      resolvedUrl = `${resolvedUrl}?t=${ts}`;
+    }
     return {
       configured: true,
       hasUpdate,
@@ -3602,8 +3607,8 @@ ipcMain.handle('check-for-update', async () => {
       latestVersion: remoteData.version,
       releaseDate: remoteData.releaseDate || '',
       changelog: Array.isArray(remoteData.changelog) ? remoteData.changelog : [],
-      downloadUrl: remoteData.downloadUrl || fallbackZip,
-      sha256: remoteData.sha256 || '',
+      downloadUrl: resolvedUrl,
+      sha256: remoteData.sha256 || (latestEntry && latestEntry.sha256) || '',
       versions,
       repo: settings.repo,
       autoUpdate: settings.autoUpdate
@@ -3716,7 +3721,7 @@ ipcMain.handle('apply-app-update', async (event, payload) => {
       throw new Error('ลิงก์ดาวน์โหลดอัปเดตไม่อยู่ใน GitHub Repository ที่ได้รับอนุญาต');
     }
 
-    const resp = await fetch(downloadUrl, { cache: 'no-store' });
+    let resp = await fetch(downloadUrl, { cache: 'no-store' });
     if (!resp.ok) {
       // Fallback to local backup if remote download returned 404
       if (localBackupPath && fs.existsSync(path.join(localBackupPath, 'main.js'))) {
@@ -3728,12 +3733,23 @@ ipcMain.handle('apply-app-update', async (event, payload) => {
       throw new Error(`ดาวน์โหลดแพ็กเกจอัปเดตไม่สำเร็จ (HTTP ${resp.status})`);
     }
 
-    const arrayBuf = await resp.arrayBuffer();
-    const zipBuffer = Buffer.from(arrayBuf);
+    let arrayBuf = await resp.arrayBuffer();
+    let zipBuffer = Buffer.from(arrayBuf);
 
-    // Verify SHA-256 package integrity when checksum is provided
+    // Verify SHA-256 package integrity when checksum is provided (retry once with cache-buster if CDN cached stale zip)
     if (expectedSha256) {
-      const actualSha256 = crypto.createHash('sha256').update(zipBuffer).digest('hex').toLowerCase();
+      let actualSha256 = crypto.createHash('sha256').update(zipBuffer).digest('hex').toLowerCase();
+      if (actualSha256 !== expectedSha256) {
+        const sep = downloadUrl.includes('?') ? '&' : '?';
+        const bustedUrl = `${downloadUrl}${sep}cb=${Date.now()}`;
+        try {
+          const retryResp = await fetch(bustedUrl, { cache: 'no-store' });
+          if (retryResp.ok) {
+            zipBuffer = Buffer.from(await retryResp.arrayBuffer());
+            actualSha256 = crypto.createHash('sha256').update(zipBuffer).digest('hex').toLowerCase();
+          }
+        } catch (_) {}
+      }
       if (actualSha256 !== expectedSha256) {
         debugLog('Update SHA-256 mismatch!', { expectedSha256, actualSha256 });
         throw new Error('ไฟล์อัปเดตไม่ผ่านการตรวจสอบความถูกต้อง (SHA-256 mismatch) — ยกเลิกการติดตั้งเพื่อความปลอดภัย');

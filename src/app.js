@@ -920,7 +920,20 @@ class SnapJorApp {
 
   // 5. CLIPBOARD PASTE & DRAG-AND-DROP (With smart stitching HUD)
   setupClipboardAndDrop() {
+    window.addEventListener('focus', async () => {
+      if (this.editor && this.editor._preferInternalPaste) {
+        const sig = await this._getClipboardImageSignature();
+        if (sig !== 'none' && sig !== this._clipboardImgSigOnObjectCopy) {
+          this.editor._preferInternalPaste = false;
+        }
+      }
+    });
+
     window.addEventListener('paste', (e) => {
+      if (Date.now() - (this._lastInternalPasteAt || 0) < 300) {
+        e.preventDefault();
+        return;
+      }
       const items = (e.clipboardData || e.originalEvent.clipboardData).items;
       for (const item of items) {
         if (item.type.indexOf('image') !== -1) {
@@ -1292,8 +1305,31 @@ class SnapJorApp {
         return;
       }
       if ((e.ctrlKey || e.metaKey) && (key === 'c' || code === 'KeyC') && !hasOpenModal) {
+        const sel = this.editor && this.editor.selectedAnnotation;
+        if (sel && sel.type !== 'image_layer') {
+          this.copySelectedObject(sel);
+          e.preventDefault();
+          return;
+        }
         this.copyImageToClipboard();
         e.preventDefault();
+      }
+      if ((e.ctrlKey || e.metaKey) && (key === 'v' || code === 'KeyV') && !hasOpenModal) {
+        if (this.editor && this.editor._preferInternalPaste && this.editor.copiedAnnotation && this.editor.bgImage) {
+          if (this.pasteCopiedObject()) {
+            e.preventDefault();
+            return;
+          }
+        }
+      }
+      if ((e.ctrlKey || e.metaKey) && (key === 'd' || code === 'KeyD') && !hasOpenModal) {
+        const sel = this.editor && this.editor.selectedAnnotation;
+        if (sel && sel.type !== 'image_layer' && this.editor.bgImage) {
+          if (this.duplicateSelectedObject(sel)) {
+            e.preventDefault();
+            return;
+          }
+        }
       }
       if ((e.ctrlKey || e.metaKey) && (key === 'p' || code === 'KeyP') && !hasOpenModal) {
         this.pinCurrentImageToScreen();
@@ -2768,7 +2804,19 @@ class SnapJorApp {
 
         const canUndo = !!(this.editor && Array.isArray(this.editor.history) && this.editor.history.length > 1);
         const curBg = (this.editor && this.editor.canvasBgColor) ? this.editor.canvasBgColor : 'transparent';
-        const sel = this.editor.selectedAnnotation;
+        let sel = this.editor.selectedAnnotation;
+        if (!sel && typeof this.editor.clientToCanvas === 'function' && typeof this.editor.findHitAnnotation === 'function') {
+          const pt = this.editor.clientToCanvas(e.clientX, e.clientY);
+          const hit = this.editor.findHitAnnotation(pt.x, pt.y);
+          if (hit && (hit.type === 'text' || hit.type === 'callout')) {
+            this.editor.deselectAll();
+            hit.selected = true;
+            this.editor.selectedAnnotation = hit;
+            this.editor.render();
+            this.editor.updateSelectionUI && this.editor.updateSelectionUI();
+            sel = hit;
+          }
+        }
         const isImgSelected = !!(sel && sel.type === 'image_layer');
         const clearSelection = () => {
           this.editor.deselectAll();
@@ -2777,6 +2825,39 @@ class SnapJorApp {
         };
 
         const menuEntries = [];
+        const isObjSelected = !!(sel && sel.type !== 'image_layer');
+        const isTextSelected = !!(sel && (sel.type === 'text' || sel.type === 'callout'));
+        const canPasteObject = !!(this.editor && this.editor._preferInternalPaste && this.editor.copiedAnnotation);
+
+        if (isObjSelected) {
+          menuEntries.push(
+            { label: tr('ctx.copyObject', '📑 คัดลอกกรอบนี้ (Copy)'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copySelectedObject(sel) },
+            { label: tr('ctx.duplicateObject', '✨ ทำสำเนาอีกอัน (Duplicate)'), kbd: 'Ctrl+D', onClick: () => this.duplicateSelectedObject(sel) }
+          );
+          if (isTextSelected) {
+            const textVal = String(sel.text || '').trim();
+            menuEntries.push({
+              label: tr('ctx.editText', '✏️ แก้ไขข้อความ'),
+              onClick: () => this.editor.openInlineTextEditor(sel)
+            });
+            if (textVal) {
+              menuEntries.push({
+                label: tr('ctx.copyTextOnly', '📝 คัดลอกเฉพาะตัวอักษร'),
+                onClick: () => this.copyTextToClipboard(textVal, false)
+              });
+            }
+          }
+        }
+
+        if (canPasteObject) {
+          menuEntries.push({
+            label: tr('ctx.pasteObject', '📥 วางกรอบที่คัดลอกไว้'),
+            kbd: 'Ctrl+V',
+            variant: isObjSelected ? undefined : 'primary',
+            onClick: () => this.pasteCopiedObject()
+          });
+        }
+
         if (isImgSelected) {
           menuEntries.push(
             { label: tr('ctx.copySelected', '📋 คัดลอกเฉพาะรูปที่เลือก'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard(false) },
@@ -2784,7 +2865,7 @@ class SnapJorApp {
             { label: tr('ctx.clearSelection', '🧹 เคลียร์การเลือกรูป'), kbd: 'Esc', onClick: clearSelection }
           );
         } else {
-          menuEntries.push({ label: tr('ctx.copy', '📋 คัดลอกรูปภาพ'), kbd: 'Ctrl+C', variant: 'primary', onClick: () => this.copyImageToClipboard(true) });
+          menuEntries.push({ label: tr('ctx.copy', '📋 คัดลอกรูปภาพ'), kbd: isObjSelected ? undefined : 'Ctrl+C', variant: (isObjSelected || canPasteObject) ? undefined : 'primary', onClick: () => this.copyImageToClipboard(true) });
           if (sel) {
             menuEntries.push({ label: tr('ctx.clearSelectionObj', '🧹 เคลียร์การเลือก'), kbd: 'Esc', onClick: clearSelection });
           }
@@ -3008,8 +3089,57 @@ class SnapJorApp {
     ]);
   }
 
+  async _getClipboardImageSignature() {
+    if (window.snapjorAPI && window.snapjorAPI.readImageFromClipboard) {
+      try {
+        const res = await window.snapjorAPI.readImageFromClipboard();
+        if (res && res.success && res.dataUrl) {
+          return `${res.dataUrl.length}:${res.dataUrl.slice(0, 64)}`;
+        }
+      } catch (_) {}
+    }
+    return 'none';
+  }
+
+  async copySelectedObject(sel = null) {
+    if (!this.editor) return false;
+    const target = sel || this.editor.selectedAnnotation;
+    if (!target || target.type === 'image_layer') return false;
+    if (!this.editor.copyAnnotation(target)) return false;
+
+    this._clipboardImgSigOnObjectCopy = await this._getClipboardImageSignature();
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    this.showToast(tr('dyn.copiedObject', '📑 คัดลอกกรอบที่เลือกแล้ว! กด Ctrl+V เพื่อวางเป็นอีกอัน (กด Esc เพื่อคัดลอกรูปภาพ)'));
+    return true;
+  }
+
+  pasteCopiedObject() {
+    if (!this.editor || !this.editor.copiedAnnotation) return false;
+    const pasted = this.editor.pasteAnnotation(this.editor.copiedAnnotation, false);
+    if (!pasted) return false;
+    this._lastInternalPasteAt = Date.now();
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    this.showToast(tr('dyn.pastedObject', '✨ วางสำเนากรอบที่คัดลอกแล้ว! (ลากย้ายหรือกด Ctrl+V วางเพิ่มได้อีก)'));
+    return true;
+  }
+
+  duplicateSelectedObject(sel = null) {
+    if (!this.editor) return false;
+    const target = sel || this.editor.selectedAnnotation;
+    if (!target || target.type === 'image_layer') return false;
+    const dup = this.editor.pasteAnnotation(target, true);
+    if (!dup) return false;
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    this.showToast(tr('dyn.duplicatedObject', '✨ ทำสำเนากรอบที่เลือกเพิ่มอีกอันแล้ว!'));
+    return true;
+  }
+
   async copySpecificImageToClipboard(dataUrl) {
     if (!dataUrl) return;
+    if (this.editor) this.editor._preferInternalPaste = false;
     if (window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
       const res = await window.snapjorAPI.copyImageToClipboard(dataUrl);
       if (res && res.success) {
@@ -3028,12 +3158,38 @@ class SnapJorApp {
     }
   }
 
+  async copyTextToClipboard(textVal, fromSelection = false) {
+    const str = String(textVal || '');
+    if (!str.trim()) return;
+    const i18n = window.SnapJorI18n;
+    const tr = (k, fb) => (i18n && i18n.t ? i18n.t(k) : fb);
+    try {
+      if (window.snapjorAPI && window.snapjorAPI.copyTextToClipboard) {
+        const res = await window.snapjorAPI.copyTextToClipboard(str);
+        if (res && res.success === false) {
+          this.showToast('คัดลอกข้อความไม่สำเร็จ: ' + (res.error || 'unknown'));
+          return;
+        }
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(str);
+      }
+      this.showToast(
+        fromSelection
+          ? tr('dyn.copiedSelectedText', '📝 คัดลอกข้อความที่เลือกแล้ว! (กด Esc เพื่อเคลียร์การเลือกและคัดลอกภาพ)')
+          : tr('dyn.copiedText', '📝 คัดลอกข้อความลงคลิปบอร์ดแล้ว!')
+      );
+    } catch (err) {
+      this.showToast('คัดลอกข้อความไม่สำเร็จ: ' + err.message);
+    }
+  }
+
   // 9. COPY IMAGE TO CLIPBOARD (Instant SnapJor Workflow + Single Selected Image Copy)
   async copyImageToClipboard(forceWholeCanvas = false) {
     if (!this.editor.bgImage) {
       this.showToast('ยังไม่มีภาพใน Canvas ให้คัดลอก');
       return;
     }
+    this.editor._preferInternalPaste = false;
 
     const isSelectedLayerCopy = !!(
       !forceWholeCanvas &&

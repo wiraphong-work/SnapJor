@@ -13,6 +13,26 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.1.1',
+      releaseDate: '2026-12-11',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.1.1-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.1.1/SnapJor-v2.1.1-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.1.1`,
+      sha256: '23149cb8dac5fbd2fe5314a03f3f0070f1d29fa5628640f83b5763645ac0fe4d',
+      notesTh: [
+        '📝 Text Tool Pro (Issue #13) & Copy ทั้งกรอบ: ขยายกรอบข้อความได้ 8 ทิศ + ลากมุมขวาล่างขณะพิมพ์, Enter ขึ้นบรรทัดใหม่ (Ctrl+Enter เสร็จ), คัดลอกเฉพาะข้อความในกล่องพิมพ์ และคลิก Focus กรอบ Text/Callout/รูปทรง กด Ctrl+C → Ctrl+V หรือ Ctrl+D ทำสำเนาทั้งกรอบได้ทันที',
+        '📋 คลิกขวาแล้ว Copy ได้ทุกจุด (Issue #12): เพิ่มเมนูคลิกขวาบนหน้าต่างปักหมุดลอยหน้าจอ (Ctrl+P) และบนผืนผ้าใบสำหรับ Copy รูปภาพ / Copy กรอบที่เลือก / ทำสำเนา / Copy เฉพาะตัวอักษร',
+        '🛡️ ปรับปรุง Auto-Updater ถาวร: ล้างแคช CDN (?cb=...) อัตโนมัติและดึงแพ็กเกจเวอร์ชันตรงจาก vX.Y.Z.zip ป้องกันปัญหา SHA-256 mismatch'
+      ],
+      notesEn: [
+        'Text Tool Pro (Issue #13) & Copy Whole Frame: 8-point & live corner resizable text box, Enter for newline (Ctrl+Enter to finish), inline Copy Text button, and Ctrl+C -> Ctrl+V / Ctrl+D to duplicate any focused Text/Callout/Shape frame.',
+        'Right-Click Copy Everywhere (Issue #12): Right-click context menu on pinned floating windows (Ctrl+P) and canvas objects for Copy Image, Copy Frame, Duplicate, and Copy Text Only.',
+        'Permanent Auto-Updater CDN Fix: Cache-busted manifest/zip fetching with immutable versioned vX.Y.Z.zip downloads to prevent SHA-256 mismatch errors.'
+      ]
+    },
+    {
       version: '2.1.0',
       releaseDate: '2026-12-10',
       sizeMb: 151.3,

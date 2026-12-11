@@ -125,6 +125,44 @@
     .pin-card:hover .pin-hint {
       opacity: 1;
     }
+
+    .pin-ctx-menu {
+      position: fixed;
+      z-index: 9999;
+      min-width: 175px;
+      padding: 5px;
+      background: #FFFFFF;
+      border: 1px solid #CBD5E1;
+      border-radius: 10px;
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.28);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      -webkit-app-region: no-drag;
+    }
+
+    .pin-ctx-item {
+      border: none;
+      background: transparent;
+      color: #0F172A;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .pin-ctx-item:hover {
+      background: #EFF6FF;
+      color: #0066FF;
+    }
+
+    .pin-ctx-item.danger:hover {
+      background: #FEF2F2;
+      color: #DC2626;
+    }
   </style>
 </head>
 <body>
@@ -141,6 +179,7 @@
       <div class="pin-hint" id="pin-hint">ลากย้ายข้ามจอได้ • Scroll ซูม • Esc ปิด</div>
     </div>
   </div>
+  <div class="pin-ctx-menu" id="pin-ctx-menu"></div>
 
   <script>
     const imgEl = document.getElementById('pin-img');
@@ -233,7 +272,54 @@
     document.getElementById('btn-close').onclick = closePin;
     window.addEventListener('dblclick', closePin);
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closePin();
+      if (e.key === 'Escape') {
+        if (pinCtxMenu.style.display !== 'none') {
+          pinCtxMenu.style.display = 'none';
+          return;
+        }
+        closePin();
+      }
+    });
+
+    // Right-click menu on Pinned Floating Image (Issue #12)
+    const pinCtxMenu = document.getElementById('pin-ctx-menu');
+    const copyPinnedImage = async () => {
+      if (dataUrl && window.snapjorAPI && window.snapjorAPI.copyImageToClipboard) {
+        await window.snapjorAPI.copyImageToClipboard(dataUrl);
+        const btn = document.getElementById('btn-copy');
+        btn.textContent = '✅';
+        setTimeout(() => { btn.textContent = '📋'; }, 1100);
+      }
+    };
+    cardEl.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      pinCtxMenu.innerHTML = '';
+      const entries = [
+        { label: '📋 คัดลอกรูปภาพ (Copy)', fn: copyPinnedImage },
+        { label: '👁️ สลับความโปร่งใส', fn: () => document.getElementById('btn-opacity').click() },
+        { label: '🔍 ขนาดเดิม 1:1', fn: () => applyPinScale(1.0) },
+        { label: '✕ ปิดหน้าต่างนี้', cls: 'danger', fn: closePin }
+      ];
+      for (const it of entries) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pin-ctx-item' + (it.cls ? ' ' + it.cls : '');
+        b.textContent = it.label;
+        b.onclick = () => {
+          pinCtxMenu.style.display = 'none';
+          it.fn();
+        };
+        pinCtxMenu.appendChild(b);
+      }
+      pinCtxMenu.style.display = 'flex';
+      const r = pinCtxMenu.getBoundingClientRect();
+      pinCtxMenu.style.left = Math.max(6, Math.min(e.clientX, window.innerWidth - r.width - 6)) + 'px';
+      pinCtxMenu.style.top = Math.max(6, Math.min(e.clientY, window.innerHeight - r.height - 6)) + 'px';
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (pinCtxMenu.style.display !== 'none' && !pinCtxMenu.contains(e.target)) {
+        pinCtxMenu.style.display = 'none';
+      }
     });
   </script>
 </body>

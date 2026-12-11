@@ -3725,6 +3725,55 @@ body {
   line-height: 1;
 }
 
+/* Inline Text Editor Floating Action Bar (Issue #13) */
+.inline-text-action-bar {
+  position: fixed;
+  z-index: 100010;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #F8FAFC;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(8px);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.inline-text-hint {
+  color: #CBD5E1;
+  font-weight: 600;
+  padding-right: 4px;
+}
+
+.inline-text-btn {
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+
+.inline-text-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.inline-text-btn.primary {
+  background: #0066FF;
+}
+
+.inline-text-btn.primary:hover {
+  background: #1D4ED8;
+}
+
 /* ==========================================================
    Stickers / Stamps Quick Bar & Palette Popover (Issue #7)
    ========================================================== */

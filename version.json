@@ -1,19 +1,26 @@
 {
-    "version":  "2.1.0",
-    "releaseDate":  "2026-12-10",
+    "version":  "2.1.1",
+    "releaseDate":  "2026-12-11",
     "repo":  "wiraphong-work/SnapJor",
     "branch":  "main",
-    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.0.zip",
+    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.1.zip",
     "changelog":  [
-                      "🔢 อัปเกรดแสตมป์ลำดับ 1, 2, 3 (Issue #11): รองรับขนาดเล็ก (เริ่มต้น ~17px ที่ 1px), ลากมุมย่อ-ขยายได้, 4 รูปทรงพร้อมทรงหยดน้ำชี้จุด 360° (ลากหันหัว \u0026 ยืดปลายได้) และปรับตัวเลขดำ/ขาวอัตโนมัติตามความสว่างสี",
-                      "✨ เพิ่มเครื่องมือสติกเกอร์ \u0026 แสตมป์ (Issue #7, คีย์ E): แปะป้ายสถานะ QA (OK/BUG/PASS/FIX/NEW/URGENT) และ Emoji ย่อขยาย-หมุนได้อิสระ",
-                      "📄 เพิ่มเมนู ใหม่ / New (Issue #9): สร้างภาพเปล่าโปร่งใส (กำหนดขนาด/สีพื้นได้) หรือเปิดจาก Clipboard เป็นเลเยอร์ที่ขยับได้ทันที + คลิกขวาวางรูปภาพ (Ctrl+V) และเปลี่ยนสีพื้นหลัง 18 แบบ (สีสด + ไล่สี Gradient + เลือกสีเอง)",
-                      "📋 Copy เฉพาะรูปที่ Focus แบบ Snagit + คลิกขวาเคลียร์การเลือกรูป เพื่อสลับกลับไป Copy ภาพทั้งหมดได้ใน 1 คลิก",
-                      "🔒 บันทึกเลเยอร์ถาวรข้าม Restart (.project.json) + คลิกขวาตั้งเครื่องมือเริ่มต้น (Default Tool) พร้อมดาวสีทอง ★",
-                      "🧭 ล็อก Zoom นิ่งไม่กระโดดเวลาพิมพ์/วางรูป + กรอบหด-ขยายพอดีเนื้อหา + แถบ Scrollbar ซ้าย-ขวา / บน-ล่าง (Issue #8)",
-                      "⌨️ กด Esc ยกเลิกแคปหน้าจอได้จากทุกโปรแกรม (Issue #10) และถ้าคลิกขวา/Esc ยกเลิกแคปจากหน้าอื่นจะไม่เด้งหน้า Editor ขึ้นมาบัง + จูน Performance (60fps rAF + Blur เฉพาะจุด + อ่านประวัติขนาน 8 คิว) และ Security (Path Traversal + XSS Guard)"
+                      "📝 Text Tool Pro (Issue #13) \u0026 Copy ทั้งกรอบ: ขยายกรอบข้อความได้ 8 ทิศ + ลากมุมขวาล่างขณะพิมพ์, Enter ขึ้นบรรทัดใหม่ (Ctrl+Enter เสร็จ), คัดลอกเฉพาะข้อความในกล่องพิมพ์ และคลิก Focus กรอบ Text/Callout/รูปทรง กด Ctrl+C → Ctrl+V หรือ Ctrl+D ทำสำเนาทั้งกรอบได้ทันที",
+                      "📋 คลิกขวาแล้ว Copy ได้ทุกจุด (Issue #12): เพิ่มเมนูคลิกขวาบนหน้าต่างปักหมุดลอยหน้าจอ (Ctrl+P) และบนผืนผ้าใบสำหรับ Copy รูปภาพ / Copy กรอบที่เลือก / ทำสำเนา / Copy เฉพาะตัวอักษร",
+                      "🛡️ ปรับปรุง Auto-Updater ถาวร: ล้างแคช CDN (?cb=...) อัตโนมัติและดึงแพ็กเกจเวอร์ชันตรงจาก vX.Y.Z.zip ป้องกันปัญหา SHA-256 mismatch"
                   ],
     "versions":  [
+                     {
+                         "version":  "2.1.1",
+                         "releaseDate":  "2026-12-11",
+                         "changelog":  [
+                                           "📝 Text Tool Pro (Issue #13) \u0026 Copy ทั้งกรอบ: ขยายกรอบข้อความได้ 8 ทิศ + ลากมุมขวาล่างขณะพิมพ์, Enter ขึ้นบรรทัดใหม่ (Ctrl+Enter เสร็จ), คัดลอกเฉพาะข้อความในกล่องพิมพ์ และคลิก Focus กรอบ Text/Callout/รูปทรง กด Ctrl+C → Ctrl+V หรือ Ctrl+D ทำสำเนาทั้งกรอบได้ทันที",
+                                           "📋 คลิกขวาแล้ว Copy ได้ทุกจุด (Issue #12): เพิ่มเมนูคลิกขวาบนหน้าต่างปักหมุดลอยหน้าจอ (Ctrl+P) และบนผืนผ้าใบสำหรับ Copy รูปภาพ / Copy กรอบที่เลือก / ทำสำเนา / Copy เฉพาะตัวอักษร",
+                                           "🛡️ ปรับปรุง Auto-Updater ถาวร: ล้างแคช CDN (?cb=...) อัตโนมัติและดึงแพ็กเกจเวอร์ชันตรงจาก vX.Y.Z.zip ป้องกันปัญหา SHA-256 mismatch"
+                                       ],
+                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.1.zip",
+                         "sha256":  "23149cb8dac5fbd2fe5314a03f3f0070f1d29fa5628640f83b5763645ac0fe4d"
+                     },
                      {
                          "version":  "2.1.0",
                          "releaseDate":  "2026-12-10",
@@ -151,5 +158,5 @@
                          "sha256":  "3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8"
                      }
                  ],
-    "sha256":  "9c4ff981a13479a1942bebbac5a320107fe7c9f668e037e9ce9a5035b5617bdf"
+    "sha256":  "23149cb8dac5fbd2fe5314a03f3f0070f1d29fa5628640f83b5763645ac0fe4d"
 }
