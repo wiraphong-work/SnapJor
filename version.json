@@ -3,6 +3,7 @@
     "releaseDate":  "2026-12-10",
     "repo":  "wiraphong-work/SnapJor",
     "branch":  "main",
+    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.0.zip",
     "changelog":  [
                       "🔢 อัปเกรดแสตมป์ลำดับ 1, 2, 3 (Issue #11): รองรับขนาดเล็ก (เริ่มต้น ~17px ที่ 1px), ลากมุมย่อ-ขยายได้, 4 รูปทรงพร้อมทรงหยดน้ำชี้จุด 360° (ลากหันหัว \u0026 ยืดปลายได้) และปรับตัวเลขดำ/ขาวอัตโนมัติตามความสว่างสี",
                       "✨ เพิ่มเครื่องมือสติกเกอร์ \u0026 แสตมป์ (Issue #7, คีย์ E): แปะป้ายสถานะ QA (OK/BUG/PASS/FIX/NEW/URGENT) และ Emoji ย่อขยาย-หมุนได้อิสระ",
