@@ -1152,12 +1152,7 @@ function updateTrayMenu() {
       type: 'checkbox',
       checked: isAutoStart,
       click: (item) => {
-        app.setLoginItemSettings({
-          openAtLogin: item.checked,
-          openAsHidden: true,
-          path: process.execPath,
-          args: ['--hidden']
-        });
+        applySnapJorLoginSetting(item.checked, true);
         updateTrayMenu();
         if (mainWindow) {
           mainWindow.webContents.send('autostart-changed', item.checked);
@@ -1714,21 +1709,39 @@ function readAppLanguage() {
   return lang === 'en' ? 'en' : 'th';
 }
 
+function applySnapJorLoginSetting(enable, explicitByUser = false) {
+  const exeLower = (process.execPath || '').toLowerCase();
+  if (!exeLower.endsWith('\\electron.exe')) {
+    app.setLoginItemSettings({
+      openAtLogin: !!enable,
+      openAsHidden: true,
+      path: process.execPath,
+      args: ['--hidden']
+    });
+  }
+  if (explicitByUser) {
+    writeAppPrefs({
+      autoStartInitialized: true,
+      autoStartSnapJorMigrated: true,
+      autoStartUserDisabled: !enable
+    });
+  }
+}
+
 function ensureDefaultAutoStartOnce() {
   try {
     const prefs = readAppPrefs();
-    if (!prefs.autoStartInitialized) {
+    const shouldRegister = !prefs.autoStartInitialized || (!prefs.autoStartSnapJorMigrated && !prefs.autoStartUserDisabled);
+    if (shouldRegister) {
       const exeLower = (process.execPath || '').toLowerCase();
       if (!exeLower.endsWith('\\electron.exe')) {
-        app.setLoginItemSettings({
-          openAtLogin: true,
-          openAsHidden: true,
-          path: process.execPath,
-          args: ['--hidden']
-        });
-        debugLog('Auto-start on Windows boot enabled automatically on first run.');
+        const cur = app.getLoginItemSettings({ path: process.execPath, args: ['--hidden'] });
+        if (!cur.openAtLogin) {
+          applySnapJorLoginSetting(true, false);
+          debugLog('Auto-start on Windows boot enabled/migrated for SnapJor:', process.execPath);
+        }
       }
-      writeAppPrefs({ autoStartInitialized: true });
+      writeAppPrefs({ autoStartInitialized: true, autoStartSnapJorMigrated: true });
     }
   } catch (err) {
     debugLog('ensureDefaultAutoStartOnce warning:', err);
@@ -1838,12 +1851,7 @@ ipcMain.handle('get-autostart-status', () => {
 });
 
 ipcMain.handle('set-autostart', (event, enable) => {
-  app.setLoginItemSettings({
-    openAtLogin: enable,
-    openAsHidden: true,
-    path: process.execPath,
-    args: ['--hidden']
-  });
+  applySnapJorLoginSetting(enable, true);
   updateTrayMenu();
   return app.getLoginItemSettings().openAtLogin;
 });

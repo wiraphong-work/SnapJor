@@ -13,6 +13,22 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.1.2',
+      releaseDate: '2026-12-12',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.1.2-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.1.2/SnapJor-v2.1.2-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.1.2`,
+      sha256: 'de3d3433f6844a337d09a9aaeb0d3a630c6400f7414df032429919ed69a3b84c',
+      notesTh: [
+        '🚀 แก้ปัญหาเปิดเครื่องใหม่แล้ว SnapJor ไม่รันอัตโนมัติ (Auto-Start Migration): ลงทะเบียนสิทธิ์เปิดพร้อม Windows ใหม่ในชื่อ SnapJor ให้อัตโนมัติสำหรับเครื่องที่ย้าย/อัปเกรดมาจาก SnapFlow หรือ SnagitStudio และเคารพการตั้งค่าเปิด-ปิดของผู้ใช้'
+      ],
+      notesEn: [
+        'Windows Auto-Start Migration Fix: Automatically migrates and registers Windows startup under SnapJor for users upgrading from legacy SnapFlow or SnagitStudio builds while respecting explicit user toggle choices.'
+      ]
+    },
+    {
       version: '2.1.1',
       releaseDate: '2026-12-11',
       sizeMb: 151.3,

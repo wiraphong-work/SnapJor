@@ -1,15 +1,23 @@
 {
-    "version":  "2.1.1",
-    "releaseDate":  "2026-12-11",
+    "version":  "2.1.2",
+    "releaseDate":  "2026-12-12",
     "repo":  "wiraphong-work/SnapJor",
     "branch":  "main",
-    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.1.zip",
+    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.2.zip",
     "changelog":  [
+                      "🚀 แก้ปัญหาเปิดเครื่องใหม่แล้ว SnapJor ไม่รันอัตโนมัติ (Auto-Start Migration): ลงทะเบียนสิทธิ์เปิดพร้อม Windows ใหม่ในชื่อ SnapJor ให้อัตโนมัติสำหรับเครื่องที่ย้าย/อัปเกรดมาจาก SnapFlow หรือ SnagitStudio และเคารพการตั้งค่าเปิด-ปิดของผู้ใช้",
                       "📝 Text Tool Pro (Issue #13) \u0026 Copy ทั้งกรอบ: ขยายกรอบข้อความได้ 8 ทิศ + ลากมุมขวาล่างขณะพิมพ์, Enter ขึ้นบรรทัดใหม่ (Ctrl+Enter เสร็จ), คัดลอกเฉพาะข้อความในกล่องพิมพ์ และคลิก Focus กรอบ Text/Callout/รูปทรง กด Ctrl+C → Ctrl+V หรือ Ctrl+D ทำสำเนาทั้งกรอบได้ทันที",
                       "📋 คลิกขวาแล้ว Copy ได้ทุกจุด (Issue #12): เพิ่มเมนูคลิกขวาบนหน้าต่างปักหมุดลอยหน้าจอ (Ctrl+P) และบนผืนผ้าใบสำหรับ Copy รูปภาพ / Copy กรอบที่เลือก / ทำสำเนา / Copy เฉพาะตัวอักษร",
                       "🛡️ ปรับปรุง Auto-Updater ถาวร: ล้างแคช CDN (?cb=...) อัตโนมัติและดึงแพ็กเกจเวอร์ชันตรงจาก vX.Y.Z.zip ป้องกันปัญหา SHA-256 mismatch"
                   ],
     "versions":  [
+                     {
+                         "version":  "2.1.2",
+                         "releaseDate":  "2026-12-12",
+                         "changelog":  "🚀 แก้ปัญหาเปิดเครื่องใหม่แล้ว SnapJor ไม่รันอัตโนมัติ (Auto-Start Migration): ลงทะเบียนสิทธิ์เปิดพร้อม Windows ใหม่ในชื่อ SnapJor ให้อัตโนมัติสำหรับเครื่องที่ย้าย/อัปเกรดมาจาก SnapFlow หรือ SnagitStudio และเคารพการตั้งค่าเปิด-ปิดของผู้ใช้",
+                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.1.2.zip",
+                         "sha256":  "de3d3433f6844a337d09a9aaeb0d3a630c6400f7414df032429919ed69a3b84c"
+                     },
                      {
                          "version":  "2.1.1",
                          "releaseDate":  "2026-12-11",
@@ -158,5 +166,5 @@
                          "sha256":  "3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8"
                      }
                  ],
-    "sha256":  "23149cb8dac5fbd2fe5314a03f3f0070f1d29fa5628640f83b5763645ac0fe4d"
+    "sha256":  "de3d3433f6844a337d09a9aaeb0d3a630c6400f7414df032429919ed69a3b84c"
 }
