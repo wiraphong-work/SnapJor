@@ -81,6 +81,7 @@ contextBridge.exposeInMainWorld('snapjorAPI', {
 
   // Persistent Captures History Library
   getCapturesHistory: () => ipcRenderer.invoke('get-captures-history'),
+  getCaptureDetail: (id) => ipcRenderer.invoke('get-capture-detail', id),
   saveCaptureToHistory: (dataUrl) => ipcRenderer.invoke('save-capture-to-history', dataUrl),
   updateCaptureInHistory: (data) => ipcRenderer.invoke('update-capture-in-history', data),
   togglePinCaptureInHistory: (id) => ipcRenderer.invoke('toggle-pin-capture-history', id),

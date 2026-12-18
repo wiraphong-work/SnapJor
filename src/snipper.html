@@ -1194,7 +1194,8 @@
     async function finishCrossMonitorCrop(globalRect, slices) {
       if (!globalRect || !Array.isArray(slices) || slices.length === 0) return;
       const maxScale = Math.max(1, ...slices.map((s) => s.scale || 1));
-      const outScale = Math.min(maxScale, 4096 / Math.max(1, globalRect.w), 4096 / Math.max(1, globalRect.h));
+      // Issue #14: Allow up to 8192px so dual-monitor captures (small + big 2K/4K) keep full native resolution
+      const outScale = Math.min(maxScale, 8192 / Math.max(1, globalRect.w), 8192 / Math.max(1, globalRect.h));
       const outW = Math.max(1, Math.round(globalRect.w * outScale));
       const outH = Math.max(1, Math.round(globalRect.h * outScale));
 
@@ -1202,6 +1203,8 @@
       outCanvas.width = outW;
       outCanvas.height = outH;
       const outCtx = outCanvas.getContext('2d');
+      outCtx.imageSmoothingEnabled = true;
+      outCtx.imageSmoothingQuality = 'high';
       outCtx.fillStyle = '#FFFFFF';
       outCtx.fillRect(0, 0, outW, outH);
 

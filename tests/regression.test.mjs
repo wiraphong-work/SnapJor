@@ -1,0 +1,404 @@
+/**
+ * ============================================================================
+ * SnapJor — Automated Regression & Feature Verification Test Suite
+ * ============================================================================
+ * Run with: npm test  (or: node --test tests/regression.test.mjs)
+ * Zero external dependencies — uses Node's built-in test runner & vm sandbox.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const APP_DIR = path.resolve(__dirname, '..');
+const ROOT_DIR = path.resolve(APP_DIR, '..', '..');
+
+const readText = (relPath, base = APP_DIR) =>
+  fs.readFileSync(path.join(base, relPath), 'utf8');
+
+// ---------------------------------------------------------------------------
+// Helper: Lightweight Headless Canvas + DOM Sandbox for tools.js & editor.js
+// ---------------------------------------------------------------------------
+function createMockCanvas(width = 800, height = 600) {
+  const ops = [];
+  const ctx = {
+    save: () => ops.push('save'),
+    restore: () => ops.push('restore'),
+    translate: (x, y) => ops.push(['translate', x, y]),
+    rotate: (a) => ops.push(['rotate', a]),
+    scale: (x, y) => ops.push(['scale', x, y]),
+    beginPath: () => ops.push('beginPath'),
+    closePath: () => ops.push('closePath'),
+    moveTo: (x, y) => ops.push(['moveTo', x, y]),
+    lineTo: (x, y) => ops.push(['lineTo', x, y]),
+    quadraticCurveTo: (...a) => ops.push(['quadraticCurveTo', ...a]),
+    bezierCurveTo: (...a) => ops.push(['bezierCurveTo', ...a]),
+    arc: (...a) => ops.push(['arc', ...a]),
+    rect: (...a) => ops.push(['rect', ...a]),
+    roundRect: (...a) => ops.push(['roundRect', ...a]),
+    fill: () => ops.push('fill'),
+    stroke: () => ops.push('stroke'),
+    fillRect: (...a) => ops.push(['fillRect', ...a]),
+    strokeRect: (...a) => ops.push(['strokeRect', ...a]),
+    clearRect: (...a) => ops.push(['clearRect', ...a]),
+    clip: () => ops.push('clip'),
+    setLineDash: () => {},
+    drawImage: (...args) => ops.push(['drawImage', ...args]),
+    measureText: (t) => ({ width: String(t || '').length * 8 }),
+    fillText: () => {},
+    strokeText: () => {},
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)) }),
+    putImageData: () => {},
+    _ops: ops
+  };
+  const canvasObj = {
+    width,
+    height,
+    naturalWidth: width,
+    naturalHeight: height,
+    style: {},
+    getContext: () => ctx,
+    toDataURL: () => `data:image/png;base64,MOCK_${canvasObj.width}x${canvasObj.height}`,
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: canvasObj.width, height: canvasObj.height }),
+    addEventListener: () => {},
+    _ctx: ctx
+  };
+  return canvasObj;
+}
+
+function loadEditorSandbox() {
+  const store = new Map();
+  class MockImage {
+    constructor() {
+      this.naturalWidth = 800;
+      this.naturalHeight = 600;
+      this.width = 800;
+      this.height = 600;
+      this.complete = true;
+      this._src = '';
+    }
+    set src(val) {
+      this._src = val;
+      const m = /MOCK_(\d+)x(\d+)/.exec(String(val));
+      if (m) {
+        this.naturalWidth = Number(m[1]);
+        this.naturalHeight = Number(m[2]);
+        this.width = this.naturalWidth;
+        this.height = this.naturalHeight;
+      }
+      if (typeof this.onload === 'function') this.onload();
+    }
+    get src() {
+      return this._src;
+    }
+  }
+  class MockCanvasElement {}
+
+  const makeCanvas = (w = 800, h = 600) => {
+    const c = createMockCanvas(w, h);
+    Object.setPrototypeOf(c, MockCanvasElement.prototype);
+    return c;
+  };
+
+  const sandbox = {
+    console,
+    Math,
+    Date,
+    JSON,
+    Set,
+    Map,
+    Array,
+    Object,
+    Number,
+    String,
+    Boolean,
+    RegExp,
+    parseInt,
+    parseFloat,
+    isNaN,
+    isFinite,
+    setTimeout: (fn) => { fn(); return 0; },
+    clearTimeout: () => {},
+    requestAnimationFrame: (fn) => { fn(); return 0; },
+    cancelAnimationFrame: () => {},
+    HTMLImageElement: MockImage,
+    HTMLCanvasElement: MockCanvasElement,
+    Image: MockImage,
+    localStorage: {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v))
+    },
+    window: {
+      devicePixelRatio: 1,
+      addEventListener: () => {},
+      innerWidth: 1280,
+      innerHeight: 800
+    },
+    document: {
+      createElement: (tag) => {
+        if (tag === 'canvas') return makeCanvas(800, 600);
+        return { style: {}, classList: { add: () => {}, remove: () => {}, toggle: () => {} }, addEventListener: () => {}, appendChild: () => {} };
+      },
+      getElementById: () => null,
+      querySelector: () => null,
+      querySelectorAll: () => [],
+      addEventListener: () => {}
+    }
+  };
+  sandbox.window.document = sandbox.document;
+  vm.createContext(sandbox);
+
+  const toolsCode = readText('src/tools.js');
+  const editorCode = readText('src/editor.js');
+  vm.runInContext(
+    `${toolsCode}\n;globalThis.__TOOLS__ = { AnnotationItem, StepAnnotation, ArrowAnnotation, CalloutAnnotation, RectAnnotation, EllipseAnnotation, PenAnnotation, HighlighterAnnotation, TextAnnotation, BlurAnnotation, MagnifyAnnotation, ImageAnnotation, StickerAnnotation };`,
+    sandbox
+  );
+  vm.runInContext(
+    `${editorCode}\n;globalThis.__SnapJorEditor__ = SnapJorEditor;`,
+    sandbox
+  );
+  return { sandbox, makeCanvas, MockImage };
+}
+
+// ===========================================================================
+// 1. SYNTAX & STATIC INTEGRITY TESTS (All JS / MJS files)
+// ===========================================================================
+test('1. Syntax check passes for main.js, preload.js, src/*.js, and mcp/*.mjs', () => {
+  const jsFiles = [
+    'main.js',
+    'preload.js',
+    ...fs.readdirSync(path.join(APP_DIR, 'src')).filter(f => f.endsWith('.js')).map(f => path.join('src', f)),
+    ...fs.readdirSync(path.join(APP_DIR, 'mcp')).filter(f => f.endsWith('.mjs')).map(f => path.join('mcp', f)),
+    ...fs.readdirSync(path.join(APP_DIR, 'mcp', 'lib')).filter(f => f.endsWith('.mjs')).map(f => path.join('mcp', 'lib', f))
+  ];
+  assert.ok(jsFiles.length >= 12, 'Expected at least 12 JS/MJS source files');
+  for (const rel of jsFiles) {
+    const full = path.join(APP_DIR, rel);
+    execFileSync(process.execPath, ['--check', full], { stdio: 'pipe' });
+  }
+});
+
+// ===========================================================================
+// 2. HTML / JS / i18n WIRING INTEGRITY TESTS
+// ===========================================================================
+test('2. index.html contains all critical tool option IDs and matching TH/EN i18n keys', () => {
+  const html = readText('src/index.html');
+  const i18nSrc = readText('src/i18n.js');
+
+  const requiredIds = [
+    'group-arrow-options',
+    'select-arrow-style',
+    'group-step-options',
+    'select-step-style',
+    'group-sticker-options',
+    'group-blur-options',
+    'tray-list',
+    'btn-copy-clipboard'
+  ];
+  for (const id of requiredIds) {
+    assert.ok(html.includes(`id="${id}"`), `Missing DOM element id="${id}" in src/index.html`);
+  }
+
+  const requiredI18nKeys = [
+    'opt.arrowStyle',
+    'opt.arrowClassic',
+    'opt.arrowCursor',
+    'opt.arrowHand',
+    'opt.stepStyle'
+  ];
+  for (const key of requiredI18nKeys) {
+    const matches = i18nSrc.match(new RegExp(`['"]${key.replace('.', '\\.')}['"]`, 'g')) || [];
+    assert.ok(matches.length >= 2, `Expected i18n key "${key}" in both TH and EN dictionaries (found ${matches.length})`);
+  }
+});
+
+// ===========================================================================
+// 3. ISSUE #16 REGRESSION — Arrow Pointer Styles (Classic / Mouse Cursor / Hand)
+// ===========================================================================
+test('3. Issue #16: ArrowAnnotation supports classic, cursor, and hand styles with hitTest & bounds', () => {
+  const { sandbox, makeCanvas } = loadEditorSandbox();
+  const { ArrowAnnotation } = sandbox.__TOOLS__;
+
+  for (const style of ['classic', 'cursor', 'hand']) {
+    const ann = new ArrowAnnotation(100, 120, 220, 200, {
+      color: '#FF334B',
+      strokeWidth: 4,
+      arrowStyle: style
+    });
+    assert.equal(ann.arrowStyle, style);
+
+    const canvas = makeCanvas(600, 400);
+    const ctx = canvas.getContext('2d');
+    assert.doesNotThrow(() => ann.draw(ctx), `ArrowAnnotation(${style}).draw() should not throw`);
+    assert.ok(ctx._ops.includes('fill'), `ArrowAnnotation(${style}) should render filled vector geometry`);
+
+    // Tip hitTest & bounds check
+    assert.equal(ann.hitTest(220, 200), true, `ArrowAnnotation(${style}) should hitTest at tip`);
+    const b = ann.getBounds();
+    assert.ok(b.width > 0 && b.height > 0, `ArrowAnnotation(${style}).getBounds() must have positive dimensions`);
+
+    // Translate check
+    ann.translate(10, -5);
+    assert.equal(ann.endX, 230);
+    assert.equal(ann.endY, 195);
+
+    // Size-slider scaling + rotate-only handle (no drag-stretch) check for cursor & hand
+    if (style === 'cursor' || style === 'hand') {
+      ann.selected = true;
+      const rh = ann.getRotateHandlePos();
+      assert.equal(ann.getResizeHandle(rh.x, rh.y), 'rot',
+        `ArrowAnnotation(${style}) must expose a dedicated rotate handle ('rot')`);
+      const scaleBefore = ann.getIconScale();
+      ann.resizeByHandle('rot', ann.endX + 180, ann.endY - 120);
+      assert.equal(ann.getIconScale(), scaleBefore,
+        `Rotating ArrowAnnotation(${style}) must keep its size locked`);
+      ann.strokeWidth = 16;
+      const scaleAfter = ann.getIconScale();
+      assert.ok(scaleAfter > scaleBefore, `Increasing strokeWidth (Size slider) must scale up ArrowAnnotation(${style})`);
+    }
+  }
+});
+
+// ===========================================================================
+// 4. ISSUE #15 REGRESSION — Cropping Pasted Image Layers Must Persist on Copy/Export
+// ===========================================================================
+test('4. Issue #15: applyCrop physically crops image_layer so exportToDataURL never reverts to original size', () => {
+  const { sandbox, makeCanvas, MockImage } = loadEditorSandbox();
+  const { ImageAnnotation } = sandbox.__TOOLS__;
+  const SnapJorEditor = sandbox.__SnapJorEditor__;
+
+  const canvas = makeCanvas(1000, 800);
+  const viewport = { clientWidth: 1000, clientHeight: 800, addEventListener: () => {} };
+  const editor = new SnapJorEditor(canvas, viewport);
+
+  // Simulate pasting an image onto a plain canvas (stored as an ImageAnnotation layer)
+  const bg = makeCanvas(1000, 800);
+  editor.bgImage = bg;
+  editor.isPlainBackdrop = true;
+  editor.minCanvasWidth = 1000;
+  editor.minCanvasHeight = 800;
+
+  const pastedImg = new MockImage();
+  pastedImg.naturalWidth = 1000;
+  pastedImg.naturalHeight = 800;
+  pastedImg.width = 1000;
+  pastedImg.height = 800;
+
+  const layer = new ImageAnnotation(0, 0, 1000, 800, pastedImg, { isBaseLayer: true, shadow: false });
+  editor.annotations = [layer];
+  editor.saveState(true);
+
+  // Crop to a 300x200 sub-region at (150, 100)
+  editor.applyCrop(150, 100, 300, 200);
+
+  assert.equal(editor.canvas.width, 300, 'Canvas width must match crop width');
+  assert.equal(editor.canvas.height, 200, 'Canvas height must match crop height');
+  assert.equal(editor.minCanvasWidth, 0, 'minCanvasWidth must reset after crop');
+  assert.equal(editor.minCanvasHeight, 0, 'minCanvasHeight must reset after crop');
+  assert.equal(editor.annotations.length, 1, 'Intersecting image_layer should be retained');
+  assert.equal(editor.annotations[0].width, 300, 'Cropped image_layer width must equal 300');
+  assert.equal(editor.annotations[0].height, 200, 'Cropped image_layer height must equal 200');
+  assert.equal(editor.annotations[0].x, 0, 'Cropped image_layer x must be aligned to 0');
+  assert.equal(editor.annotations[0].y, 0, 'Cropped image_layer y must be aligned to 0');
+
+  // Now press Copy -> calls exportToDataURL() which calls syncCanvasToContentBounds()
+  const exported = editor.exportToDataURL('image/png');
+  assert.equal(editor.canvas.width, 300, 'Export/Copy must NOT revert canvas width back to 1000');
+  assert.equal(editor.canvas.height, 200, 'Export/Copy must NOT revert canvas height back to 800');
+  assert.match(exported, /MOCK_300x200/, 'Exported image must be 300x200 cropped size');
+
+  // Also test Undo restores original 1000x800
+  editor.undo();
+  assert.equal(editor.canvas.width, 1000, 'Undo should restore pre-crop width');
+  assert.equal(editor.annotations[0].width, 1000, 'Undo should restore pre-crop image_layer width');
+});
+
+// ===========================================================================
+// 5. ISSUE #14 REGRESSION — Dual-Monitor Mixed-DPI Overlay & Cross-Monitor Stitch
+// ===========================================================================
+test('5. Issue #14: Mixed-DPI double-pass setBounds & 8192px cross-monitor stitch guard exist', () => {
+  const mainJs = readText('main.js');
+  const snipperHtml = readText('src/snipper.html');
+
+  assert.ok(mainJs.includes('win.setContentSize(targetBounds.width, targetBounds.height)'),
+    'main.js must enforce double-pass setBounds/setContentSize for Windows Mixed-DPI displays');
+  assert.ok(mainJs.includes('minWidth: 1') && mainJs.includes('minHeight: 1'),
+    'Snipper BrowserWindow must specify minWidth: 1, minHeight: 1');
+  assert.ok(snipperHtml.includes('8192 / Math.max(1, globalRect.w)'),
+    'finishCrossMonitorCrop must allow up to 8192px for dual-monitor captures');
+});
+
+// ===========================================================================
+// 6. AUTO-SCROLL SMOOTHNESS REGRESSION
+// ===========================================================================
+test('6. Auto-Scroll uses smooth gentle scroll cadence (-22 every 42ms vertical, 24 every 42ms horizontal)', () => {
+  const mainJs = readText('main.js');
+  assert.ok(mainJs.includes('START_AUTO 1 ${px} ${py} -22 42'),
+    'Vertical auto-scroll should use gentle -22 delta every 42ms');
+  assert.ok(mainJs.includes('START_AUTO 2 ${px} ${py} -22 110'),
+    'Vertical keyboard fallback should use 110ms interval');
+  assert.ok(mainJs.includes('START_AUTO 3 ${px} ${py} 24 42'),
+    'Horizontal auto-scroll should use gentle 24 delta every 42ms');
+});
+
+// ===========================================================================
+// 7. PERFORMANCE / LAZY-LOAD REGRESSION (Large History Stability)
+// ===========================================================================
+test('7. History uses cached thumbnails + on-demand get-capture-detail with LRU eviction', () => {
+  const mainJs = readText('main.js');
+  const preloadJs = readText('preload.js');
+  const appJs = readText('src/app.js');
+
+  assert.ok(mainJs.includes("ipcMain.handle('get-capture-detail'"),
+    'main.js must expose get-capture-detail IPC handler');
+  assert.ok(mainJs.includes('writeCaptureThumbnail') && mainJs.includes('getOrCreateCaptureThumbnail'),
+    'main.js must generate and cache lightweight JPEG thumbnails');
+  assert.ok(preloadJs.includes("getCaptureDetail: (id) => ipcRenderer.invoke('get-capture-detail', id)"),
+    'preload.js must expose getCaptureDetail');
+  assert.ok(appJs.includes('async ensureFullCaptureLoaded(item)') && appJs.includes('MAX_FULL_CACHE'),
+    'app.js must lazy-load full captures on demand with LRU memory eviction');
+});
+
+// ===========================================================================
+// 8. WORKSPACE & PUBLISH SCRIPTS REGRESSION (No Broken Legacy Paths)
+// ===========================================================================
+test('8. Workspace scripts and .bat files point to apps/snapjor with zero broken apps/snagit-studio paths', () => {
+  const filesToCheck = [
+    'package.json',
+    'scripts/install-windows.ps1',
+    'scripts/uninstall-windows.ps1',
+    'scripts/publish-update.ps1',
+    'ปล่อยอัปเดตขึ้น GitHub (Publish Update).bat',
+    'ติดตั้ง SnapJor ฝังลงเครื่อง (Auto-Start).bat',
+    'ถอนการติดตั้ง SnapJor.bat'
+  ];
+  for (const rel of filesToCheck) {
+    const content = readText(rel, ROOT_DIR);
+    assert.ok(!content.includes('snagit-studio'), `${rel} still contains broken legacy path "snagit-studio"`);
+  }
+  const backlog = readText('SNAPJOR_BACKLOG.md', ROOT_DIR);
+  assert.ok(backlog.includes('บันทึกไอเดียฟีเจอร์'), 'SNAPJOR_BACKLOG.md must be valid UTF-8 Thai text (no mojibake)');
+});
+
+// ===========================================================================
+// 9. SYSTEM TRAY SHORTCUT & PIN TO TASKBAR REGRESSION
+// ===========================================================================
+test('9. System Tray includes Create Desktop Shortcut and Pin to Taskbar helpers', () => {
+  const mainJs = readText('main.js');
+  assert.ok(mainJs.includes('function createSnapJorShortcuts()'),
+    'main.js must define createSnapJorShortcuts()');
+  assert.ok(mainJs.includes('shell.writeShortcutLink'),
+    'createSnapJorShortcuts must use Electron shell.writeShortcutLink');
+  assert.ok(mainJs.includes('function promptPinToTaskbar()'),
+    'main.js must define promptPinToTaskbar()');
+  assert.ok(mainJs.includes('Pin to Taskbar'),
+    'System Tray menu must expose a Pin to Taskbar option');
+});

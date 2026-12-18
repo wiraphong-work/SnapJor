@@ -286,7 +286,7 @@ class StepAnnotation extends AnnotationItem {
   }
 }
 
-// 2. ARROW POINTER
+// 2. ARROW POINTER (Classic Arrow, Mouse Cursor, & Pointing Hand — Issue #16)
 class ArrowAnnotation extends AnnotationItem {
   constructor(startX, startY, endX, endY, options = {}) {
     super('arrow', options);
@@ -294,6 +294,7 @@ class ArrowAnnotation extends AnnotationItem {
     this.startY = startY;
     this.endX = endX;
     this.endY = endY;
+    this.arrowStyle = options.arrowStyle || 'classic'; // 'classic' | 'cursor' | 'hand'
   }
 
   translate(dx, dy) {
@@ -303,8 +304,45 @@ class ArrowAnnotation extends AnnotationItem {
     this.endY += dy;
   }
 
+  getIconScale() {
+    return Math.max(0.85, (this.strokeWidth + 8) / 12);
+  }
+
+  getBounds() {
+    if (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand') {
+      const r = Math.ceil(42 * this.getIconScale());
+      const left = Math.min(this.startX, this.endX) - r;
+      const top = Math.min(this.startY, this.endY) - r;
+      const right = Math.max(this.startX, this.endX) + r;
+      const bottom = Math.max(this.startY, this.endY) + r;
+      return { left, top, right, bottom, width: right - left, height: bottom - top };
+    }
+    const pad = Math.max(12, (this.strokeWidth || 4) * 3.5);
+    const left = Math.min(this.startX, this.endX) - pad;
+    const top = Math.min(this.startY, this.endY) - pad;
+    const right = Math.max(this.startX, this.endX) + pad;
+    const bottom = Math.max(this.startY, this.endY) + pad;
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  getRotateHandlePos() {
+    const s = this.getIconScale();
+    const angle = Math.atan2(this.endY - this.startY, this.endX - this.startX);
+    const tailDist = 42 * s + 16;
+    return {
+      x: this.endX - Math.cos(angle) * tailDist,
+      y: this.endY - Math.sin(angle) * tailDist
+    };
+  }
+
   getResizeHandle(x, y) {
     if (!this.selected) return null;
+    // Mouse Cursor & Pointing Hand: rotate-only handle (size is controlled by toolbar Size slider)
+    if (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand') {
+      const rh = this.getRotateHandlePos();
+      if (Math.hypot(x - rh.x, y - rh.y) <= 14) return 'rot';
+      return null;
+    }
     const tol = Math.max(12, this.strokeWidth * 0.7);
     if (Math.hypot(x - this.endX, y - this.endY) <= tol) return 'end';
     if (Math.hypot(x - this.startX, y - this.startY) <= tol) return 'start';
@@ -312,6 +350,17 @@ class ArrowAnnotation extends AnnotationItem {
   }
 
   resizeByHandle(handle, mouseX, mouseY) {
+    if (handle === 'rot') {
+      // Rotate 360° smoothly around the pointer/fingertip without changing icon size
+      const dx = mouseX - this.endX;
+      const dy = mouseY - this.endY;
+      const d = Math.hypot(dx, dy);
+      if (d > 4) {
+        this.startX = this.endX + (dx / d) * 34;
+        this.startY = this.endY + (dy / d) * 34;
+      }
+      return;
+    }
     if (handle === 'start') {
       this.startX = mouseX;
       this.startY = mouseY;
@@ -323,13 +372,213 @@ class ArrowAnnotation extends AnnotationItem {
 
   hitTest(x, y) {
     if (this.getResizeHandle(x, y)) return true;
+    if (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand') {
+      const s = this.getIconScale();
+      const angle = Math.atan2(this.endY - this.startY, this.endX - this.startX);
+      const rot = angle + Math.PI / 2;
+      const dx = x - this.endX;
+      const dy = y - this.endY;
+      const cos = Math.cos(-rot);
+      const sin = Math.sin(-rot);
+      const lx = (dx * cos - dy * sin) / s;
+      const ly = (dx * sin + dy * cos) / s;
+      if (this.arrowStyle === 'cursor') {
+        if (lx >= -10 && lx <= 24 && ly >= -6 && ly <= 40) return true;
+      } else {
+        if (lx >= -18 && lx <= 24 && ly >= -6 && ly <= 40) return true;
+      }
+    }
     // Distance from point to line segment
     const d = distToSegment({ x, y }, { x: this.startX, y: this.startY }, { x: this.endX, y: this.endY });
     return d <= Math.max(10, this.strokeWidth * 0.9);
   }
 
+  drawMouseCursor(ctx, angle) {
+    const s = this.getIconScale();
+    ctx.save();
+    ctx.translate(this.endX, this.endY);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.scale(s, s);
+
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.38)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+
+    // Classic crisp OS mouse pointer silhouette (tip anchored at 0,0)
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-3.5, 27.5);
+    ctx.lineTo(3.2, 21.2);
+    ctx.lineTo(8.8, 33.5);
+    ctx.lineTo(13.8, 31.2);
+    ctx.lineTo(8.2, 19.0);
+    ctx.lineTo(17.2, 18.8);
+    ctx.closePath();
+
+    ctx.fillStyle = this.color;
+    ctx.fill();
+
+    // Crisp white outline so cursor pops on both dark and light screenshots
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  drawPointingHand(ctx, angle) {
+    const s = this.getIconScale();
+    ctx.save();
+    ctx.translate(this.endX, this.endY);
+    ctx.rotate(angle + Math.PI / 2);
+    ctx.scale(s, s);
+
+    // Classic cute Emoji-style pointing hand (👆) — fingertip at (0,0), palm bottom at y=34
+    const traceEmojiHand = () => {
+      ctx.beginPath();
+      // Rounded index fingertip pointing up
+      ctx.moveTo(-4.0, 4.0);
+      ctx.arc(0, 4.0, 4.0, Math.PI, 0, false);
+      // Right side of index finger
+      ctx.lineTo(4.0, 14.2);
+      // Plump curled middle finger
+      ctx.bezierCurveTo(5.2, 12.2, 8.6, 12.2, 9.2, 15.0);
+      // Plump curled ring finger
+      ctx.bezierCurveTo(10.6, 13.4, 13.4, 14.0, 13.8, 16.8);
+      // Plump curled pinky finger
+      ctx.bezierCurveTo(15.4, 15.6, 17.4, 17.0, 17.2, 20.6);
+      // Smooth round emoji palm bottom (pure emoji shape)
+      ctx.bezierCurveTo(17.0, 28.8, 11.4, 34.0, 3.2, 34.0);
+      ctx.lineTo(-0.8, 34.0);
+      // Left palm curving smoothly into plump emoji thumb
+      ctx.bezierCurveTo(-8.4, 34.0, -12.8, 28.8, -13.2, 22.0);
+      ctx.bezierCurveTo(-13.6, 17.6, -10.0, 15.4, -7.2, 17.2);
+      ctx.bezierCurveTo(-5.8, 18.0, -4.8, 19.2, -4.0, 20.4);
+      ctx.closePath();
+    };
+
+    // 1. Crisp white outer sticker border + soft drop shadow (pops on dark & light screens)
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.32)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 2;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    traceEmojiHand();
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. Main fill using user's selected color (works with yellow, red, pink, blue, etc.!)
+    traceEmojiHand();
+    ctx.fillStyle = this.color;
+    ctx.fill();
+
+    // 3. Soft 3D Emoji-style glossy top highlight & gentle bottom shading
+    ctx.save();
+    traceEmojiHand();
+    ctx.clip();
+
+    const shadeGrad = ctx.createLinearGradient(0, 0, 0, 34);
+    shadeGrad.addColorStop(0, 'rgba(255, 255, 255, 0.30)');
+    shadeGrad.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
+    shadeGrad.addColorStop(1, 'rgba(0, 0, 0, 0.22)');
+    ctx.fillStyle = shadeGrad;
+    ctx.fillRect(-16, -2, 36, 38);
+
+    // Subtle glossy shine along index finger
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.beginPath();
+    ctx.roundRect(-2.4, 2.2, 2.0, 9.5, 1.0);
+    ctx.fill();
+    ctx.restore();
+
+    // 4. Clean emoji-style inner contour & curled finger creases
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.lineWidth = 1.45;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    traceEmojiHand();
+    ctx.stroke();
+
+    // Curled middle / ring / pinky creases + thumb tuck
+    ctx.beginPath();
+    ctx.moveTo(4.0, 14.2);
+    ctx.quadraticCurveTo(3.6, 18.8, 5.4, 20.6);
+    ctx.moveTo(9.2, 15.0);
+    ctx.quadraticCurveTo(8.8, 19.4, 10.2, 21.0);
+    ctx.moveTo(13.8, 16.8);
+    ctx.quadraticCurveTo(13.4, 20.2, 14.4, 21.6);
+    // Thumb crease
+    ctx.moveTo(-4.0, 20.4);
+    ctx.quadraticCurveTo(-2.2, 23.2, -5.0, 25.4);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   draw(ctx) {
     ctx.save();
+    const angle = Math.atan2(this.endY - this.startY, this.endX - this.startX);
+
+    if (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand') {
+      if (this.arrowStyle === 'cursor') {
+        this.drawMouseCursor(ctx, angle);
+      } else {
+        this.drawPointingHand(ctx, angle);
+      }
+      if (this.selected) {
+        const s = this.getIconScale();
+        ctx.save();
+        ctx.translate(this.endX, this.endY);
+        ctx.rotate(angle + Math.PI / 2);
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        const bx = (this.arrowStyle === 'cursor' ? -8 : -17) * s;
+        const by = -5 * s;
+        const bw = (this.arrowStyle === 'cursor' ? 30 : 38) * s;
+        const bh = 44 * s;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        // Stem + circular Rotate knob (↻) at bottom of selection frame
+        const knobY = 42 * s + 16;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(0, by + bh);
+        ctx.lineTo(0, knobY - 8);
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#00B8D4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, knobY, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp mini curved rotate arrow inside the knob
+        ctx.strokeStyle = '#00838F';
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, knobY, 4.0, -Math.PI * 0.75, Math.PI * 0.65, false);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(3.2, knobY - 3.6);
+        ctx.lineTo(4.6, knobY - 0.8);
+        ctx.lineTo(1.6, knobY - 1.1);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+      return;
+    }
+
     ctx.strokeStyle = this.color;
     ctx.fillStyle = this.color;
     ctx.lineWidth = this.strokeWidth;
@@ -341,7 +590,6 @@ class ArrowAnnotation extends AnnotationItem {
     ctx.shadowBlur = 4;
     ctx.shadowOffsetY = 2;
 
-    const angle = Math.atan2(this.endY - this.startY, this.endX - this.startX);
     const headLen = Math.max(16, this.strokeWidth * 3.5);
 
     // Main line shaft (shortened so it meets arrowhead nicely)

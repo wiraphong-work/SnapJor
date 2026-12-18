@@ -37,6 +37,7 @@ class SnapJorEditor {
     this.magnifyScale = 2.0;
     this.magnifyShape = 'circle';
     this.cutoutStyle = 'torn';
+    this.arrowStyle = localStorage.getItem('snapjor_arrow_style') || 'classic';
     this.stepStyle = localStorage.getItem('snapjor_step_style') || 'circle';
     const savedAngle = parseFloat(localStorage.getItem('snapjor_step_angle'));
     this.stepAngle = Number.isNaN(savedAngle) ? 0 : savedAngle;
@@ -505,13 +506,16 @@ class SnapJorEditor {
       isFilled: this.isFilled,
       fontSize: this.fontSize,
       blurType: this.blurType,
-      radius: this.blurRadius
+      radius: this.blurRadius,
+      arrowStyle: this.arrowStyle
     };
 
     ctx.save();
     if (this.activeTool === 'arrow') {
-      const tempArrow = new ArrowAnnotation(this.startX, this.startY, this.currentX, this.currentY, opts);
-      tempArrow.draw(ctx);
+      if (this.arrowStyle !== 'cursor' && this.arrowStyle !== 'hand') {
+        const tempArrow = new ArrowAnnotation(this.startX, this.startY, this.currentX, this.currentY, opts);
+        tempArrow.draw(ctx);
+      }
     } else if (this.activeTool === 'rect') {
       const w = this.currentX - this.startX;
       const h = this.currentY - this.startY;
@@ -816,7 +820,8 @@ class SnapJorEditor {
         this.deselectAll();
         this.render();
         this.updateSelectionUI();
-        if (this.activeTool === 'text' || this.activeTool === 'callout' || this.activeTool === 'sticker') {
+        const isIconArrow = (this.activeTool === 'arrow' && (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand'));
+        if (this.activeTool === 'text' || this.activeTool === 'callout' || this.activeTool === 'sticker' || isIconArrow) {
           return;
         }
       }
@@ -1030,13 +1035,29 @@ class SnapJorEditor {
       isFilled: this.isFilled,
       fontSize: this.fontSize,
       blurType: this.blurType,
-      radius: this.blurRadius
+      radius: this.blurRadius,
+      arrowStyle: this.arrowStyle
     };
 
     // Finalize drag tools
     if (this.activeTool === 'arrow') {
       const dist = Math.hypot(this.currentX - this.startX, this.currentY - this.startY);
-      if (dist > 10) {
+      const isIconPointer = (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand');
+      if (isIconPointer) {
+        // Fixed-angle uniform stamp for Mouse Cursor & Emoji Pointing Hand (resize via toolbar Size slider)
+        const ex = this.startX;
+        const ey = this.startY;
+        const sx = this.arrowStyle === 'cursor' ? ex + 16 : ex;
+        const sy = this.arrowStyle === 'cursor' ? ey + 34 : ey + 34;
+        const arrow = new ArrowAnnotation(sx, sy, ex, ey, opts);
+        this.deselectAll();
+        arrow.selected = true;
+        this.selectedAnnotation = arrow;
+        this.annotations.push(arrow);
+        this.syncCanvasToContentBounds(24);
+        this.saveState();
+        this.updateSelectionUI();
+      } else if (dist > 10) {
         const arrow = new ArrowAnnotation(this.startX, this.startY, this.currentX, this.currentY, opts);
         this.deselectAll();
         arrow.selected = true;
@@ -1550,6 +1571,7 @@ class SnapJorEditor {
   }
 
   // Crop image and adjust annotations (preserves full Undo/Redo history without mutating old snapshots)
+  // Issue #15: Physically crop intersecting image_layer annotations so Copy/Export NEVER reverts to the original uncropped image!
   applyCrop(cropX, cropY, cropW, cropH) {
     const offCanvas = document.createElement('canvas');
     offCanvas.width = cropW;
@@ -1560,11 +1582,56 @@ class SnapJorEditor {
     offCtx.drawImage(this.bgImage, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
 
     // Clone and adjust annotations so previous Undo snapshots stay completely untouched
-    const nextAnnotations = this.annotations.map(a => {
-      const c = this.cloneAnnotation(a);
-      if (typeof c.translate === 'function') c.translate(-cropX, -cropY);
-      return c;
-    });
+    const nextAnnotations = [];
+    for (const a of this.annotations) {
+      if (a.type === 'image_layer') {
+        const ix1 = Math.max(a.x, cropX);
+        const iy1 = Math.max(a.y, cropY);
+        const ix2 = Math.min(a.x + a.width, cropX + cropW);
+        const iy2 = Math.min(a.y + a.height, cropY + cropH);
+        if (ix2 <= ix1 || iy2 <= iy1) {
+          // Image layer is completely outside the cropped region
+          continue;
+        }
+        const c = this.cloneAnnotation(a);
+        const wasClipped = (
+          ix1 > a.x + 0.5 ||
+          iy1 > a.y + 0.5 ||
+          ix2 < a.x + a.width - 0.5 ||
+          iy2 < a.y + a.height - 0.5
+        );
+        if (wasClipped && a.img) {
+          const natW = a.img.naturalWidth || a.img.width || a.width;
+          const natH = a.img.naturalHeight || a.img.height || a.height;
+          const sx = ((ix1 - a.x) / Math.max(1, a.width)) * natW;
+          const sy = ((iy1 - a.y) / Math.max(1, a.height)) * natH;
+          const sw = ((ix2 - ix1) / Math.max(1, a.width)) * natW;
+          const sh = ((iy2 - iy1) / Math.max(1, a.height)) * natH;
+          const outW = Math.max(1, Math.round(ix2 - ix1));
+          const outH = Math.max(1, Math.round(iy2 - iy1));
+          const layerCanvas = document.createElement('canvas');
+          layerCanvas.width = outW;
+          layerCanvas.height = outH;
+          const layerCtx = layerCanvas.getContext('2d');
+          layerCtx.drawImage(a.img, sx, sy, sw, sh, 0, 0, outW, outH);
+          c.img = layerCanvas;
+          c.dataUrl = layerCanvas.toDataURL('image/png');
+          c._cachedDataUrl = c.dataUrl;
+          c.x = ix1 - cropX;
+          c.y = iy1 - cropY;
+          c.width = outW;
+          c.height = outH;
+          c.aspectRatio = outW / Math.max(1, outH);
+        } else {
+          if (typeof c.translate === 'function') c.translate(-cropX, -cropY);
+        }
+        nextAnnotations.push(c);
+      } else {
+        const c = this.cloneAnnotation(a);
+        if (typeof c.translate === 'function') c.translate(-cropX, -cropY);
+        nextAnnotations.push(c);
+      }
+    }
 
     // Update base image & reset coreBounds to new cropped image
     const croppedImg = new Image();
@@ -1573,6 +1640,8 @@ class SnapJorEditor {
       this.coreImage = croppedImg;
       this.coreBounds = { x: 0, y: 0, width: cropW, height: cropH };
       this.manualMargin = { top: 0, right: 0, bottom: 0, left: 0 };
+      this.minCanvasWidth = 0;
+      this.minCanvasHeight = 0;
       this.isPlainBackdrop = false;
       this.canvas.width = cropW;
       this.canvas.height = cropH;

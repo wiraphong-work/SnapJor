@@ -650,6 +650,7 @@ class SnapJorApp {
   // Update contextual sub-toolbar based on active tool
   updateContextOptions(tool) {
     const strokeGroup = document.getElementById('group-stroke');
+    const arrowGroup = document.getElementById('group-arrow-options');
     const stepGroup = document.getElementById('group-step-options');
     const blurGroup = document.getElementById('group-blur-options');
     const textGroup = document.getElementById('group-text-options');
@@ -668,6 +669,7 @@ class SnapJorApp {
       }
     }
 
+    if (arrowGroup) arrowGroup.style.display = (tool === 'arrow') ? 'flex' : 'none';
     if (stepGroup) stepGroup.style.display = (tool === 'step') ? 'flex' : 'none';
     if (stickerGroup) stickerGroup.style.display = (tool === 'sticker') ? 'flex' : 'none';
     if (blurGroup) blurGroup.style.display = (tool === 'blur') ? 'flex' : 'none';
@@ -746,6 +748,12 @@ class SnapJorApp {
           this.editor.selectedAnnotation.radius = Math.max(8, 7 + (val * 1.4));
         } else if (this.editor.selectedAnnotation.type === 'sticker') {
           this.editor.selectedAnnotation.size = Math.max(24, 28 + (val * 4));
+        } else if (
+          this.editor.selectedAnnotation.type === 'arrow' &&
+          (this.editor.selectedAnnotation.arrowStyle === 'cursor' || this.editor.selectedAnnotation.arrowStyle === 'hand') &&
+          typeof this.editor.selectedAnnotation.setIconLengthFromStrokeWidth === 'function'
+        ) {
+          this.editor.selectedAnnotation.setIconLengthFromStrokeWidth(val);
         }
         this.editor.saveState();
         this.editor.render();
@@ -791,6 +799,21 @@ class SnapJorApp {
       selectFontSize.onchange = (e) => {
         if (e.target.value) {
           this.setFontSize(e.target.value);
+        }
+      };
+    }
+
+    // Arrow style selector (Classic / Mouse Cursor / Pointing Hand — Issue #16)
+    const selectArrowStyle = document.getElementById('select-arrow-style');
+    if (selectArrowStyle) {
+      selectArrowStyle.value = this.editor.arrowStyle || 'classic';
+      selectArrowStyle.onchange = (e) => {
+        this.editor.arrowStyle = e.target.value;
+        try { localStorage.setItem('snapjor_arrow_style', this.editor.arrowStyle); } catch (_) { }
+        if (this.editor.selectedAnnotation && this.editor.selectedAnnotation.type === 'arrow') {
+          this.editor.selectedAnnotation.arrowStyle = this.editor.arrowStyle;
+          this.editor.saveState();
+          this.editor.render();
         }
       };
     }
@@ -1461,6 +1484,12 @@ class SnapJorApp {
           prevSep.style.display = hideStroke ? 'none' : 'block';
         }
       }
+      if (ann.type === 'arrow') {
+        const arrowGroup = document.getElementById('group-arrow-options');
+        const arrowSel = document.getElementById('select-arrow-style');
+        if (arrowGroup) arrowGroup.style.display = 'flex';
+        if (arrowSel) arrowSel.value = ann.arrowStyle || 'classic';
+      }
       if (ann.type === 'blur') {
         const blurGroup = document.getElementById('group-blur-options');
         const blurSel = document.getElementById('select-blur-type');
@@ -1596,7 +1625,73 @@ class SnapJorApp {
     }, 600);
   }
 
-  loadShelfItemIntoEditor(item, options = null) {
+  // On-demand full image & projectState loader with LRU eviction (keeps RAM ultra-lean even with 500+ captures!)
+  async ensureFullCaptureLoaded(item) {
+    if (!item) return null;
+    if (!this._fullCaptureLru) this._fullCaptureLru = [];
+
+    const touchLru = (id) => {
+      const idx = this._fullCaptureLru.indexOf(id);
+      if (idx !== -1) this._fullCaptureLru.splice(idx, 1);
+      this._fullCaptureLru.push(id);
+      const MAX_FULL_CACHE = 5;
+      while (this._fullCaptureLru.length > MAX_FULL_CACHE) {
+        const evictId = this._fullCaptureLru.shift();
+        if (evictId === this.activeShelfId) {
+          this._fullCaptureLru.push(evictId);
+          break;
+        }
+        const oldItem = this.shelfItems.find(i => i.id === evictId);
+        if (oldItem && oldItem.thumbDataUrl) {
+          oldItem.dataUrl = oldItem.thumbDataUrl;
+          oldItem.baseDataUrl = null;
+          oldItem.fullDataUrl = null;
+          oldItem.projectState = null;
+          oldItem.annotations = [];
+          oldItem.coreImage = null;
+          oldItem.isThumbOnly = true;
+          oldItem._fullLoaded = false;
+        }
+      }
+    };
+
+    if (!item.isThumbOnly && (item.fullDataUrl || item.dataUrl)) {
+      touchLru(item.id);
+      return item.fullDataUrl || item.dataUrl;
+    }
+
+    if (window.snapjorAPI && window.snapjorAPI.getCaptureDetail) {
+      try {
+        const detail = await window.snapjorAPI.getCaptureDetail(item.id);
+        if (detail && detail.success && detail.dataUrl) {
+          const ps = (detail.projectState && typeof detail.projectState === 'object') ? detail.projectState : null;
+          item.fullDataUrl = detail.dataUrl;
+          item.dataUrl = detail.dataUrl;
+          item.projectState = ps;
+          item.baseDataUrl = (ps && ps.baseDataUrl) ? ps.baseDataUrl : detail.dataUrl;
+          item.annotations = (ps && Array.isArray(ps.annotations)) ? ps.annotations : [];
+          item.stepNumber = (ps && typeof ps.stepNumber === 'number') ? ps.stepNumber : 1;
+          item.canvasWidth = (ps && ps.canvasWidth > 0) ? ps.canvasWidth : undefined;
+          item.canvasHeight = (ps && ps.canvasHeight > 0) ? ps.canvasHeight : undefined;
+          item.canvasBgColor = (ps && ps.canvasBgColor !== undefined) ? ps.canvasBgColor : undefined;
+          item.isPlainBackdrop = (ps && typeof ps.isPlainBackdrop === 'boolean') ? ps.isPlainBackdrop : undefined;
+          item.minCanvasWidth = (ps && typeof ps.minCanvasWidth === 'number') ? ps.minCanvasWidth : undefined;
+          item.minCanvasHeight = (ps && typeof ps.minCanvasHeight === 'number') ? ps.minCanvasHeight : undefined;
+          item.coreBounds = (ps && ps.coreBounds) ? ps.coreBounds : null;
+          item.manualMargin = (ps && ps.manualMargin) ? ps.manualMargin : undefined;
+          item.isThumbOnly = false;
+          item._fullLoaded = true;
+          touchLru(item.id);
+          return detail.dataUrl;
+        }
+      } catch (err) {
+        console.warn('ensureFullCaptureLoaded warning:', err);
+      }
+    }
+    return item.dataUrl || item.thumbDataUrl || null;
+  }
+
+  async loadShelfItemIntoEditor(item, options = null) {
     if (!item) return;
     if (this._saveShelfTimeout) {
       clearTimeout(this._saveShelfTimeout);
@@ -1604,8 +1699,9 @@ class SnapJorApp {
     }
     this._isLoadingShelfItem = true;
     this.activeShelfId = item.id;
+    const loadSeq = (this._editorLoadSeq = (this._editorLoadSeq || 0) + 1);
 
-    // Update shelf item active CSS highlight
+    // Update shelf item active CSS highlight immediately (zero DOM rebuild!)
     const list = document.getElementById('tray-list');
     if (list) {
       list.querySelectorAll('.shelf-item').forEach(el => {
@@ -1617,7 +1713,12 @@ class SnapJorApp {
       });
     }
 
-    const sourceToLoad = item.baseDataUrl || item.dataUrl;
+    if (item.isThumbOnly) {
+      await this.ensureFullCaptureLoaded(item);
+      if (loadSeq !== this._editorLoadSeq) return;
+    }
+
+    const sourceToLoad = item.baseDataUrl || item.fullDataUrl || item.dataUrl;
     const annotationsToRestore = item.annotations || [];
     const stepToRestore = item.stepNumber || 1;
     let metaToRestore = null;
@@ -1862,7 +1963,7 @@ class SnapJorApp {
       const isActive = this.activeShelfId ? (item.id === this.activeShelfId) : (idx === 0);
       const isPinned = !!item.pinned;
       const safeTime = escapeHtml(item.time || '');
-      const safeSrc = safeImageSrc(item.dataUrl);
+      const safeSrc = safeImageSrc(item.thumbDataUrl || item.dataUrl);
       const div = document.createElement('div');
       div.className = `shelf-item ${isActive ? 'active' : ''} ${isSelected ? 'selected-batch' : ''} ${isPinned ? 'is-pinned' : ''}`;
       div.dataset.id = item.id;
@@ -1873,7 +1974,7 @@ class SnapJorApp {
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
         </div>
         ${isPinned ? `<button type="button" class="shelf-item-pin-badge" title="${unpinTitle}">📌</button>` : ''}
-        <img src="${safeSrc}" alt="Capture" decoding="async">
+        <img src="${safeSrc}" alt="Capture" loading="lazy" decoding="async">
         <span class="shelf-item-badge">${safeTime}</span>
         <div class="shelf-item-actions">
           <button class="shelf-item-btn btn-item-pin ${isPinned ? 'pinned' : ''}" title="${isPinned ? unpinTitle : pinTitle}">
@@ -2004,18 +2105,20 @@ class SnapJorApp {
       // Combine button on individual item
       const combBtn = div.querySelector('.btn-item-combine');
       if (combBtn) {
-        combBtn.onclick = (e) => {
+        combBtn.onclick = async (e) => {
           e.stopPropagation();
-          this.combiner.open([item.dataUrl]);
+          const fullUrl = await this.ensureFullCaptureLoaded(item);
+          this.combiner.open([fullUrl || item.dataUrl]);
         };
       }
 
       // Save button on individual item
       const saveBtn = div.querySelector('.btn-item-save');
       if (saveBtn) {
-        saveBtn.onclick = (e) => {
+        saveBtn.onclick = async (e) => {
           e.stopPropagation();
-          this.saveSpecificImageToFile(item.dataUrl);
+          const fullUrl = await this.ensureFullCaptureLoaded(item);
+          this.saveSpecificImageToFile(fullUrl || item.dataUrl);
         };
       }
 
@@ -3047,11 +3150,12 @@ class SnapJorApp {
       {
         label: tr('ctx.copyThis', '📋 คัดลอกรูปนี้ทันที'),
         variant: 'primary',
-        onClick: () => {
+        onClick: async () => {
           if (this.activeShelfId === item.id && this.editor && this.editor.bgImage) {
             this.copyImageToClipboard();
           } else {
-            this.copySpecificImageToClipboard(item.dataUrl);
+            const fullUrl = await this.ensureFullCaptureLoaded(item);
+            this.copySpecificImageToClipboard(fullUrl || item.dataUrl);
           }
         }
       },
@@ -3074,11 +3178,17 @@ class SnapJorApp {
       },
       {
         label: tr('ctx.save', '💾 บันทึกรูปภาพ'),
-        onClick: () => this.saveSpecificImageToFile(item.dataUrl)
+        onClick: async () => {
+          const fullUrl = await this.ensureFullCaptureLoaded(item);
+          this.saveSpecificImageToFile(fullUrl || item.dataUrl);
+        }
       },
       {
         label: tr('ctx.float', '🪟 ลอยหน้าจอ'),
-        onClick: () => this.pinImageDataUrl(item.dataUrl)
+        onClick: async () => {
+          const fullUrl = await this.ensureFullCaptureLoaded(item);
+          this.pinImageDataUrl(fullUrl || item.dataUrl);
+        }
       },
       { separator: true },
       {

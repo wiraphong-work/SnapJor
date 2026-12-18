@@ -44,7 +44,7 @@
         </button>
         <button class="titlebar-btn-settings" id="btn-open-updater" data-i18n-title="titlebar.updatesTitle" title="ตรวจสอบอัปเดตหรือสลับเวอร์ชันจาก GitHub">
           <span data-i18n="titlebar.updates">🔄 อัปเดต</span>
-          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.1.2</span>
+          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.2.0</span>
         </button>
         <label class="autostart-toggle" data-i18n-title="titlebar.quickBarTitle"
           title="แสดงแถบเมนูด่วนขอบจอ (Quick Bar) เพื่อเรียกใช้โหมดแคปภาพและต่อภาพได้ทันที">
@@ -347,6 +347,16 @@
     </div>
 
     <div class="opt-separator"></div>
+
+    <!-- Arrow Tool Specific: Style (Classic / Mouse Cursor / Pointing Hand) (Issue #16) -->
+    <div class="opt-group" id="group-arrow-options" style="display: none;">
+      <span class="opt-title" data-i18n="opt.arrowStyle">แบบหัวชี้:</span>
+      <select class="styled-select" id="select-arrow-style" title="เลือกรูปแบบลูกศรชี้ระบุจุด">
+        <option value="classic" data-i18n="opt.arrowClassic">↗ ลูกศรมาตรฐาน (Arrow)</option>
+        <option value="cursor" data-i18n="opt.arrowCursor">🖱️ เคอร์เซอร์เมาส์ (Mouse Cursor)</option>
+        <option value="hand" data-i18n="opt.arrowHand">👆 มือชี้จุด (Pointing Hand)</option>
+      </select>
+    </div>
 
     <!-- Step Tool Specific: Style, Angle Flip & Reset number (Issue #11) -->
     <div class="opt-group" id="group-step-options">
@@ -1259,7 +1269,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 14px; gap: 8px;">
           <div>
             <div style="font-size: 12px; color: #64748B;" data-i18n="modal.updCurrent">เวอร์ชันที่ใช้งานอยู่</div>
-            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.1.2</div>
+            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.2.0</div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <button class="btn btn-ghost" id="btn-show-whats-new" data-i18n="modal.updWhatsNew" style="font-size: 12px; padding: 6px 10px;">✨ มีอะไรใหม่</button>
@@ -1361,7 +1371,7 @@
       <div class="whats-new-hero">
         <button class="whats-new-close" id="btn-close-whats-new" title="Close">✕</button>
         <div class="whats-new-badge-row">
-          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.1.2</span>
+          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.2.0</span>
           <span class="whats-new-date" id="whats-new-date"></span>
         </div>
         <h2 class="whats-new-title" id="whats-new-title" data-i18n="whatsNew.title">อัปเดตเวอร์ชันใหม่เรียบร้อย! 🎉</h2>

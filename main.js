@@ -1088,6 +1088,82 @@ function setWidgetEnabledState(enabled) {
   return cfg;
 }
 
+// Windows Desktop & Start Menu Shortcut + Pin to Taskbar helpers
+function createSnapJorShortcuts() {
+  if (process.platform !== 'win32') {
+    return { desktopOk: false, startMenuOk: false };
+  }
+  const target = process.execPath;
+  const args = app.isPackaged ? '' : `"${app.getAppPath()}"`;
+  const cwd = app.isPackaged ? path.dirname(process.execPath) : app.getAppPath();
+  const devIco = path.join(__dirname, 'assets', 'icon.ico');
+  const icon = app.isPackaged ? process.execPath : (fs.existsSync(devIco) ? devIco : process.execPath);
+
+  const shortcutOptions = {
+    target,
+    args,
+    cwd,
+    description: 'SnapJor — Smart Screen Capture & Annotation',
+    icon,
+    iconIndex: 0,
+    appUserModelId: 'com.snapjor.app'
+  };
+
+  let desktopOk = false;
+  let startMenuOk = false;
+  try {
+    const desktopPath = path.join(app.getPath('desktop'), 'SnapJor.lnk');
+    desktopOk = shell.writeShortcutLink(desktopPath, 'create', shortcutOptions);
+  } catch (err) {
+    console.error('Desktop shortcut creation failed:', err);
+  }
+  try {
+    const startMenuDir = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs');
+    if (fs.existsSync(startMenuDir)) {
+      const startMenuPath = path.join(startMenuDir, 'SnapJor.lnk');
+      startMenuOk = shell.writeShortcutLink(startMenuPath, 'create', shortcutOptions);
+    }
+  } catch (err) {
+    console.error('Start Menu shortcut creation failed:', err);
+  }
+  return { desktopOk, startMenuOk };
+}
+
+function promptPinToTaskbar() {
+  createSnapJorShortcuts();
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+  }
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    try { mainWindow.setSkipTaskbar(false); } catch (_) {}
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    try { mainWindow.flashFrame(true); } catch (_) {}
+  }
+
+  const isEn = readAppLanguage() === 'en';
+  dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
+    type: 'info',
+    title: isEn ? 'Pin SnapJor to Taskbar' : 'ปักหมุด SnapJor ไว้ที่ Taskbar',
+    message: isEn
+      ? 'Ready to pin SnapJor to your Taskbar!'
+      : 'พร้อมปักหมุด SnapJor ไว้ที่ Taskbar แล้ว!',
+    detail: isEn
+      ? 'Windows requires a manual right-click to pin apps:\n1. Right-click the flashing SnapJor icon on the Taskbar below.\n2. Choose "Pin to taskbar".\n\n(Desktop and Start Menu shortcuts were also created automatically.)'
+      : 'Windows ไม่อนุญาตให้โปรแกรมปักหมุดตัวเองอัตโนมัติ ทำตามนี้ได้เลย:\n1. คลิกขวาที่ไอคอน SnapJor ที่กำลังกะพริบอยู่บนแถบ Taskbar ด้านล่าง\n2. เลือก "Pin to taskbar" (ปักหมุดไปที่แถบงาน)\n\n(ระบบได้สร้างไอคอนทางลัดบน Desktop และ Start Menu ให้เรียบร้อยแล้วด้วย)',
+    buttons: [
+      isEn ? 'Got it' : 'เข้าใจแล้ว',
+      isEn ? 'Open App Folder' : 'เปิดโฟลเดอร์โปรแกรม'
+    ],
+    defaultId: 0
+  }).then((res) => {
+    if (res && res.response === 1) {
+      shell.showItemInFolder(process.execPath);
+    }
+  }).catch(() => {});
+}
+
 // System Tray (Bilingual TH / EN)
 function updateTrayMenu() {
   if (!tray) return;
@@ -1157,6 +1233,31 @@ function updateTrayMenu() {
         if (mainWindow) {
           mainWindow.webContents.send('autostart-changed', item.checked);
         }
+      }
+    },
+    {
+      label: isEn ? '🖥️ Create Desktop & Start Menu Shortcut' : '🖥️ สร้างไอคอนบน Desktop / Start Menu',
+      click: () => {
+        const res = createSnapJorShortcuts();
+        const langNow = readAppLanguage() === 'en';
+        dialog.showMessageBox(mainWindow && !mainWindow.isDestroyed() ? mainWindow : undefined, {
+          type: (res.desktopOk || res.startMenuOk) ? 'info' : 'error',
+          title: langNow ? 'SnapJor Shortcut' : 'สร้างไอคอน SnapJor',
+          message: (res.desktopOk || res.startMenuOk)
+            ? (langNow
+                ? 'Created SnapJor shortcuts on your Desktop and Start Menu.'
+                : 'สร้างไอคอนทางลัด SnapJor บน Desktop และ Start Menu เรียบร้อยแล้ว!')
+            : (langNow
+                ? 'Could not create the shortcut automatically.'
+                : 'ไม่สามารถสร้างไอคอนทางลัดอัตโนมัติได้'),
+          buttons: ['OK']
+        });
+      }
+    },
+    {
+      label: isEn ? '📌 Pin to Taskbar' : '📌 ปักหมุดไว้ที่ Taskbar (Pin to Taskbar)',
+      click: () => {
+        promptPinToTaskbar();
       }
     },
     { type: 'separator' },
@@ -1600,10 +1701,12 @@ async function startDesktopSnipFlow(initialMode = 'all-in-one') {
       const dispRegions = filterRegionsForDisplay(autoRegions, disp.bounds);
 
       const win = new BrowserWindow({
-        x: disp.bounds.x,
-        y: disp.bounds.y,
-        width: disp.bounds.width,
-        height: disp.bounds.height,
+        x: Math.round(disp.bounds.x),
+        y: Math.round(disp.bounds.y),
+        width: Math.round(disp.bounds.width),
+        height: Math.round(disp.bounds.height),
+        minWidth: 1,
+        minHeight: 1,
         frame: false,
         thickFrame: false,
         transparent: true,
@@ -1641,10 +1744,30 @@ async function startDesktopSnipFlow(initialMode = 'all-in-one') {
 
       snipperWindows.set(disp.id, win);
 
+      // Issue #14: On Windows Mixed-DPI (e.g. small 150% laptop + big 100% monitor),
+      // the first setBounds() moves the window and triggers WM_DPICHANGED which shrinks
+      // the big monitor overlay to the small monitor's size. Re-applying setBounds() after
+      // the DPI context settles guarantees full 1:1 coverage of every display!
+      const targetBounds = {
+        x: Math.round(disp.bounds.x),
+        y: Math.round(disp.bounds.y),
+        width: Math.round(disp.bounds.width),
+        height: Math.round(disp.bounds.height)
+      };
       const enforceDisplayBounds = () => {
         if (!win || win.isDestroyed()) return;
         try {
-          win.setBounds(disp.bounds);
+          win.setBounds(targetBounds);
+          const cur = win.getBounds();
+          if (
+            cur.x !== targetBounds.x ||
+            cur.y !== targetBounds.y ||
+            cur.width !== targetBounds.width ||
+            cur.height !== targetBounds.height
+          ) {
+            win.setBounds(targetBounds);
+            win.setContentSize(targetBounds.width, targetBounds.height);
+          }
           win.setAlwaysOnTop(true, 'screen-saver');
         } catch (_) { }
       };
@@ -1663,6 +1786,7 @@ async function startDesktopSnipFlow(initialMode = 'all-in-one') {
         }
         // Re-apply bounds right after show() to guarantee Windows mixed-DPI DWM alignment
         setTimeout(enforceDisplayBounds, 40);
+        setTimeout(enforceDisplayBounds, 150);
       });
 
       win.on('closed', () => {
@@ -2097,18 +2221,18 @@ ipcMain.handle('start-continuous-scroll', async (event, { x, y, direction, strat
   const rf = refocus ? 1 : 0;
   if (direction === 'vertical') {
     if (strategy === 0) {
-      // Smooth continuous precision sub-notch wheel (-38 every 28ms => silky ~450px/sec glide!)
-      await execWinScrollCommand(`START_AUTO 1 ${px} ${py} -38 28 ${rf}`);
+      // Gentle, high-overlap precision sub-notch wheel (-22 every 42ms => smooth ~180px/sec glide!)
+      await execWinScrollCommand(`START_AUTO 1 ${px} ${py} -22 42 ${rf}`);
     } else {
-      await execWinScrollCommand(`START_AUTO 2 ${px} ${py} -38 65 0`);
+      await execWinScrollCommand(`START_AUTO 2 ${px} ${py} -22 110 0`);
     }
   } else if (direction === 'horizontal') {
     if (strategy === 0) {
-      await execWinScrollCommand(`START_AUTO 3 ${px} ${py} 38 28 ${rf}`);
+      await execWinScrollCommand(`START_AUTO 3 ${px} ${py} 24 42 ${rf}`);
     } else if (strategy === 1) {
-      await execWinScrollCommand(`START_AUTO 4 ${px} ${py} 38 28 0`);
+      await execWinScrollCommand(`START_AUTO 4 ${px} ${py} 24 42 0`);
     } else {
-      await execWinScrollCommand(`START_AUTO 5 ${px} ${py} 38 65 0`);
+      await execWinScrollCommand(`START_AUTO 5 ${px} ${py} 24 110 0`);
     }
   }
   return { success: true };
@@ -2999,13 +3123,66 @@ function resolveSafeCapturePath(filename) {
   return target;
 }
 
+const thumbsDir = path.join(capturesDir, 'thumbs');
+function ensureThumbsDir() {
+  ensureCapturesDir();
+  if (!fs.existsSync(thumbsDir)) {   
+    fs.mkdirSync(thumbsDir, { recursive: true });
+  }
+}
+
 function getCaptureProjectPath(id) {
   const safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
   if (!safeId) return null;
   return path.join(capturesDir, `capture_${safeId}.project.json`);
 }
 
-// IPC: Persistent Captures Library & History (concurrent batched reads for snappy startup!)
+function getCaptureThumbPath(id) {
+  const safeId = String(id || '').replace(/[^a-zA-Z0-9_-]/g, '');
+  if (!safeId) return null;
+  return path.join(thumbsDir, `thumb_${safeId}.jpg`);
+}
+
+async function writeCaptureThumbnail(id, pngBuffer) {
+  try {
+    const thumbPath = getCaptureThumbPath(id);
+    if (!thumbPath || !pngBuffer) return null;
+    ensureThumbsDir();
+    const img = nativeImage.createFromBuffer(pngBuffer);
+    if (img.isEmpty()) return null;
+    const sz = img.getSize();
+    const resized = sz.width > 320 ? img.resize({ width: 320, quality: 'good' }) : img;
+    const jpgBuf = resized.toJPEG(78);
+    await fs.promises.writeFile(thumbPath, jpgBuf);
+    return `data:image/jpeg;base64,${jpgBuf.toString('base64')}`;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function getOrCreateCaptureThumbnail(id, filePath) {
+  try {
+    const thumbPath = getCaptureThumbPath(id);
+    if (thumbPath && fs.existsSync(thumbPath)) {
+      const [srcStat, thStat] = await Promise.all([
+        fs.promises.stat(filePath).catch(() => null),
+        fs.promises.stat(thumbPath).catch(() => null)
+      ]);
+      if (srcStat && thStat && thStat.mtimeMs >= srcStat.mtimeMs - 500) {
+        const jpgBuf = await fs.promises.readFile(thumbPath);
+        return `data:image/jpeg;base64,${jpgBuf.toString('base64')}`;
+      }
+    }
+    const fileBuf = await fs.promises.readFile(filePath);
+    const thumbUrl = await writeCaptureThumbnail(id, fileBuf);
+    if (thumbUrl) return thumbUrl;
+    return `data:image/png;base64,${fileBuf.toString('base64')}`;
+  } catch (_) {
+    return null;
+  }
+}
+
+// IPC: Persistent Captures Library & History (lightweight cached thumbnails for zero lag with 100s of images!)
 ipcMain.handle('get-captures-history', async () => {
   const metadata = sortCapturesMetadata(readCapturesMetadata());
   const results = new Array(metadata.length);
@@ -3020,23 +3197,13 @@ ipcMain.handle('get-captures-history', async () => {
       const filePath = resolveSafeCapturePath(item.filename);
       if (!filePath || !fs.existsSync(filePath)) continue;
       try {
-        const projPath = getCaptureProjectPath(item.id);
-        const [fileBuf, rawProj] = await Promise.all([
-          fs.promises.readFile(filePath),
-          (projPath && fs.existsSync(projPath)) ? fs.promises.readFile(projPath, 'utf8').catch(() => null) : Promise.resolve(null)
-        ]);
+        const thumbDataUrl = await getOrCreateCaptureThumbnail(item.id, filePath);
+        if (!thumbDataUrl) continue;
         const parsedTs = typeof item.timestamp === 'number'
           ? item.timestamp
           : (parseInt(item.id, 10) || (await fs.promises.stat(filePath)).mtimeMs || Date.now());
         const isoDate = item.isoDate || toLocalIsoDate(parsedTs);
-        let projectState = null;
-        if (rawProj) {
-          try {
-            projectState = JSON.parse(rawProj);
-          } catch (projErr) {
-            console.warn('Failed to parse project state:', projPath, projErr);
-          }
-        }
+        const projPath = getCaptureProjectPath(item.id);
         results[idx] = {
           id: item.id,
           filename: path.basename(filePath),
@@ -3046,11 +3213,13 @@ ipcMain.handle('get-captures-history', async () => {
           isoDate,
           pinned: !!item.pinned,
           pinnedAt: item.pinned ? (typeof item.pinnedAt === 'number' ? item.pinnedAt : parsedTs) : null,
-          dataUrl: `data:image/png;base64,${fileBuf.toString('base64')}`,
-          projectState
+          thumbDataUrl,
+          dataUrl: thumbDataUrl,
+          isThumbOnly: true,
+          hasProjectState: !!(projPath && fs.existsSync(projPath))
         };
       } catch (e) {
-        console.warn('Failed to read capture file:', filePath, e);
+        console.warn('Failed to read capture thumbnail:', filePath, e);
       }
     }
   }
@@ -3058,6 +3227,35 @@ ipcMain.handle('get-captures-history', async () => {
   const workers = Array.from({ length: Math.min(CONCURRENCY, metadata.length) }, () => worker());
   await Promise.all(workers);
   return results.filter(Boolean);
+});
+
+// IPC: On-Demand Full Capture + Project State Loader (keeps Renderer RAM ultra-lean!)
+ipcMain.handle('get-capture-detail', async (event, id) => {
+  try {
+    const metadata = readCapturesMetadata();
+    const item = metadata.find((i) => String(i.id) === String(id));
+    if (!item || !item.filename) return { success: false, error: 'Item not found' };
+    const filePath = resolveSafeCapturePath(item.filename);
+    if (!filePath || !fs.existsSync(filePath)) return { success: false, error: 'File not found' };
+    const projPath = getCaptureProjectPath(item.id);
+    const [fileBuf, rawProj] = await Promise.all([
+      fs.promises.readFile(filePath),
+      (projPath && fs.existsSync(projPath)) ? fs.promises.readFile(projPath, 'utf8').catch(() => null) : Promise.resolve(null)
+    ]);
+    let projectState = null;
+    if (rawProj) {
+      try { projectState = JSON.parse(rawProj); } catch (_) { }
+    }
+    return {
+      success: true,
+      id: item.id,
+      dataUrl: `data:image/png;base64,${fileBuf.toString('base64')}`,
+      projectState
+    };
+  } catch (err) {
+    console.warn('get-capture-detail error:', err);
+    return { success: false, error: err.message };
+  }
 });
 
 ipcMain.handle('save-capture-to-history', async (event, dataUrl) => {
@@ -3070,7 +3268,9 @@ ipcMain.handle('save-capture-to-history', async (event, dataUrl) => {
     const filePath = path.join(capturesDir, filename);
 
     const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
-    await fs.promises.writeFile(filePath, Buffer.from(base64Data, 'base64'));
+    const pngBuf = Buffer.from(base64Data, 'base64');
+    await fs.promises.writeFile(filePath, pngBuf);
+    const thumbDataUrl = (await writeCaptureThumbnail(id, pngBuf)) || dataUrl;
 
     const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const dateStr = now.toLocaleDateString();
@@ -3101,7 +3301,9 @@ ipcMain.handle('save-capture-to-history', async (event, dataUrl) => {
       isoDate,
       pinned: false,
       pinnedAt: null,
-      dataUrl
+      thumbDataUrl,
+      dataUrl,
+      isThumbOnly: false
     };
   } catch (err) {
     console.error('Error saving capture to history:', err);
@@ -3142,7 +3344,9 @@ ipcMain.handle('update-capture-in-history', async (event, { id, dataUrl, project
       const filePath = resolveSafeCapturePath(item.filename);
       if (!filePath) return { success: false, error: 'Invalid capture path' };
       const base64Data = dataUrl.replace(/^data:image\/\w+;base64,/, '');
-      await fs.promises.writeFile(filePath, Buffer.from(base64Data, 'base64'));
+      const pngBuf = Buffer.from(base64Data, 'base64');
+      await fs.promises.writeFile(filePath, pngBuf);
+      const thumbDataUrl = await writeCaptureThumbnail(item.id, pngBuf);
 
       const projPath = getCaptureProjectPath(item.id);
       if (projPath) {
@@ -3152,7 +3356,7 @@ ipcMain.handle('update-capture-in-history', async (event, { id, dataUrl, project
           await fs.promises.unlink(projPath).catch(() => { });
         }
       }
-      return { success: true };
+      return { success: true, thumbDataUrl };
     }
     return { success: false, error: 'Item not found' };
   } catch (err) {
@@ -3176,6 +3380,10 @@ ipcMain.handle('delete-capture-from-history', async (event, idOrIds) => {
         const projPath = getCaptureProjectPath(item.id);
         if (projPath && fs.existsSync(projPath)) {
           await fs.promises.unlink(projPath).catch(() => { });
+        }
+        const thumbPath = getCaptureThumbPath(item.id);
+        if (thumbPath && fs.existsSync(thumbPath)) {
+          await fs.promises.unlink(thumbPath).catch(() => { });
         }
       }
     }

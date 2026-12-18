@@ -1,10 +1,11 @@
 {
     "name":  "snapjor",
-    "version":  "2.1.2",
+    "version":  "2.2.0",
     "description":  "SnapJor - Screen Capture, Scrolling Stitcher, Video Recorder \u0026 Annotator Desktop App",
     "main":  "main.js",
     "scripts":  {
                     "start":  "electron .",
+                    "test":  "node --test tests/regression.test.mjs",
                     "build:exe":  "electron-packager . SnapJor --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite",
                     "publish:update":  "powershell -ExecutionPolicy Bypass -File ../../scripts/publish-update.ps1"
                 },

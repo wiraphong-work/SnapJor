@@ -13,6 +13,28 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.2.0',
+      releaseDate: '2026-12-19',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.2.0-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.2.0/SnapJor-v2.2.0-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.2.0`,
+      sha256: 'a6b5373618ad0027f00bf7c08c4701789a03f43a2e170f94dc7110ecf3a98182',
+      notesTh: [
+        '👆 เพิ่มหัวลูกศรแบบเคอร์เซอร์เมาส์และมือชี้สไตล์อิโมจิ (เปลี่ยนสี/หมุน 360°/คลิกวางขนาดเท่ากัน, Issue #16)',
+        '✂️ แก้ปัญหาครอปรูปที่วางแล้วกดคัดลอกไม่กลับเป็นขนาดต้นฉบับ (Issue #15)',
+        '🖥️ แก้ปัญหาแคป 2 จอ Mixed-DPI จอใหญ่ไม่โดนตัดขนาดเท่าจอเล็ก (Issue #14)',
+        '⚡ ปรับ Auto-Scroll ให้นุ่มนวลขึ้น + อัปเกรด Lazy-Load History ลดอาการหน่วงเมื่อภาพสะสมเยอะ + เพิ่มเมนูสร้างไอคอน Desktop / ปักหมุด Taskbar ใน System Tray'
+      ],
+      notesEn: [
+        'Mouse Cursor & Emoji Pointing Hand Arrow Styles (Issue #16): 1-click uniform stamping, 360° rotate handle, full color customization, and toolbar Size slider.',
+        'Crop Pasted Image Fix (Issue #15): Physically crops pasted image layers so Copy/Export preserves the cropped region.',
+        'Dual-Monitor Mixed-DPI Capture Fix (Issue #14): Double-pass bounds enforcement prevents large-monitor capture clipping.',
+        'Smoother Auto-Scroll, Lazy-Load History thumbnails, System Tray Desktop/Taskbar shortcuts, and Automated Regression Test Suite.'
+      ]
+    },
+    {
       version: '2.1.2',
       releaseDate: '2026-12-12',
       sizeMb: 151.3,
