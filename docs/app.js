@@ -414,6 +414,8 @@
       'dyn.copySha': 'SHA-256',
       'dyn.showNotes': '▾ ดูรายละเอียดการเปลี่ยนแปลง ({n} รายการ)',
       'dyn.hideNotes': '▴ ซ่อนรายละเอียด',
+      'dyn.showMoreVersions': '▾ ดูเวอร์ชันเก่ากว่าทั้งหมด (อีก {n} เวอร์ชัน)',
+      'dyn.showLessVersions': '▴ ย่อกลับ (แสดง 4 เวอร์ชันล่าสุด)',
       'dyn.syncLive': 'ซิงก์สดจาก GitHub Releases แล้ว ({n} เวอร์ชัน)',
       'dyn.syncFallback': 'แสดงข้อมูลสำรองในหน้าเว็บ ({n} เวอร์ชัน) — ลิงก์ดาวน์โหลดใช้งานได้ปกติ',
       'dyn.syncLoading': 'กำลังซิงก์รายการเวอร์ชันล่าสุดจาก GitHub Releases...',
@@ -513,6 +515,8 @@
       'dyn.copySha': 'SHA-256',
       'dyn.showNotes': '▾ Show release notes ({n} items)',
       'dyn.hideNotes': '▴ Hide release notes',
+      'dyn.showMoreVersions': '▾ Show all older versions ({n} more)',
+      'dyn.showLessVersions': '▴ Show fewer versions (latest 4)',
       'dyn.syncLive': 'Live synced from GitHub Releases ({n} versions)',
       'dyn.syncFallback': 'Showing built-in release catalog ({n} versions) — all download links active',
       'dyn.syncLoading': 'Syncing latest releases from GitHub...',
@@ -530,6 +534,8 @@
   let currentTheme = (document.documentElement.getAttribute('data-theme') === 'light') ? 'light' : 'dark';
   let releasesData = FALLBACK_RELEASES.slice();
   let syncSource = 'loading'; // 'loading' | 'live' | 'fallback'
+  const INITIAL_VISIBLE_VERSIONS = 4;
+  let showAllVersions = false;
   let expandedVersions = new Set();
   let toastTimer = null;
 
@@ -797,7 +803,11 @@
     const latestVersion = releasesData[0] ? releasesData[0].version : '';
     container.innerHTML = '';
 
-    filtered.forEach((rel) => {
+    const shouldTruncate = !query && !showAllVersions && filtered.length > INITIAL_VISIBLE_VERSIONS;
+    const visibleList = shouldTruncate ? filtered.slice(0, INITIAL_VISIBLE_VERSIONS) : filtered;
+    const hiddenCount = filtered.length - visibleList.length;
+
+    visibleList.forEach((rel) => {
       const isLatest = rel.version === latestVersion;
       const notes = getNotesForRelease(rel);
       const isExpanded = expandedVersions.has(rel.version);
@@ -862,6 +872,24 @@
 
       container.appendChild(card);
     });
+
+    if (!query && filtered.length > INITIAL_VISIBLE_VERSIONS) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;justify-content:center;margin-top:16px;';
+      const btnMore = document.createElement('button');
+      btnMore.type = 'button';
+      btnMore.className = 'btn btn-secondary';
+      btnMore.style.cssText = 'padding:10px 22px;font-size:13.5px;';
+      btnMore.textContent = showAllVersions
+        ? t('dyn.showLessVersions')
+        : t('dyn.showMoreVersions', { n: hiddenCount });
+      btnMore.addEventListener('click', () => {
+        showAllVersions = !showAllVersions;
+        renderVersionsList();
+      });
+      wrap.appendChild(btnMore);
+      container.appendChild(wrap);
+    }
 
     // Wire dynamic buttons inside version list
     container.querySelectorAll('.notes-toggle').forEach((btn) => {
