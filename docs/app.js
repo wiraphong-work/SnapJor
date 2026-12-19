@@ -331,7 +331,7 @@
       'nav.faq': 'คำถามที่พบบ่อย',
       'nav.download': 'ดาวน์โหลด',
       'hero.portable': 'Windows 64-bit · ฟรี · ไม่ต้องติดตั้ง',
-      'hero.title': 'แคปหน้าจอ ส่งรูปจากมือถือไว<br /><span class="gradient-text">พร้อม AI / MCP ในตัว</span>',
+      'hero.title': 'แคปหน้าจอ ส่งภาพมือถือไว<br /><span class="gradient-text">พร้อม AI / MCP ในตัว</span>',
       'hero.subtitle': 'เครื่องมือแคปหน้าจอระดับโปรสำหรับ Windows — ชี้เมาส์จับกรอบอัตโนมัติ, ลากแคปข้าม 2 จอ Mixed-DPI คมชัด 1:1, Auto-Scroll, 📱 Phone Sync สแกน QR ส่งภาพจาก iPhone/Android เข้าคอมทันที และเชื่อมต่อ AI (Antigravity / Claude / Cursor) ได้ใน 1 คลิก',
       'hero.allVersionsBtn': '📦 เลือกโหลดเวอร์ชันอื่น',
       'stat.downloads': 'ยอดดาวน์โหลดรวม',
