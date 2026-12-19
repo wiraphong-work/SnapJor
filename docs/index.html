@@ -3,17 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SnapJor — โปรแกรมแคปหน้าจอ Windows ฟรี พร้อม AI / MCP</title>
-  <meta name="description" content="ดาวน์โหลด SnapJor ฟรีสำหรับ Windows 64-bit — โปรแกรมแคปหน้าจอระดับโปร ชี้เมาส์จับกรอบอัตโนมัติ ลากแคปข้าม 2 จอ Mixed-DPI คมชัด 1:1, Auto-Scroll, แต่งภาพ, เบลอข้อมูลลับ และ Built-in AI/MCP Server ในตัว ไม่ต้องติดตั้ง" />
-  <meta name="keywords" content="SnapJor, โปรแกรมแคปหน้าจอ, แคปหน้าจอ Windows, แคปหน้าจอ 2 จอ, แคปหน้าจอยาว, Auto-Scroll Capture, Screen Capture Windows, Screenshot Tool, Annotator, Built-in MCP, AI Screenshot" />
+  <title>SnapJor — โปรแกรมแคปหน้าจอ Windows ฟรี พร้อม Phone Sync & AI / MCP</title>
+  <meta name="description" content="ดาวน์โหลด SnapJor ฟรีสำหรับ Windows 64-bit — แคปหน้าจอคลิกเดียว, ลากข้าม 2 จอ Mixed-DPI 1:1, Auto-Scroll, 📱 Phone Sync สแกน QR ส่งภาพจาก iPhone/Android เข้าคอมทันทีไม่ต้องลงแอป และ Built-in AI/MCP ในตัว" />
+  <meta name="keywords" content="SnapJor, โปรแกรมแคปหน้าจอ, แคปหน้าจอ Windows, ส่งรูปจากมือถือเข้าคอม, Phone Sync QR Code, แคปหน้าจอ 2 จอ, แคปหน้าจอยาว, Auto-Scroll Capture, Screen Capture Windows, Built-in MCP, AI Screenshot" />
   <meta name="author" content="SnapJor" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#070b14" />
 
   <!-- OpenGraph (Facebook, LINE, Discord, Slack) -->
   <meta property="og:site_name" content="SnapJor" />
-  <meta property="og:title" content="SnapJor — โปรแกรมแคปหน้าจอ Windows ฟรี พร้อม Built-in AI / MCP" />
-  <meta property="og:description" content="แคปหน้าจอคลิกเดียว, ลากแคปข้าม 2 จอ Mixed-DPI 1:1, Auto-Scroll, ปักหมุดลอยหน้าจอ และเชื่อมต่อ AI (Antigravity / Claude / Cursor) ในตัว โหลดฟรีไม่ต้องติดตั้ง" />
+  <meta property="og:title" content="SnapJor — โปรแกรมแคปหน้าจอ Windows ฟรี พร้อม Phone Sync & AI / MCP" />
+  <meta property="og:description" content="แคปหน้าจอคลิกเดียว, ลากข้าม 2 จอ Mixed-DPI 1:1, Auto-Scroll, 📱 Phone Sync สแกน QR ส่งรูปจาก iPhone/Android เข้าคอมทันทีไม่ต้องลงแอป และ Built-in AI/MCP โหลดฟรีไม่ต้องติดตั้ง" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://snapjor.work/" />
   <meta property="og:locale" content="th_TH" />
@@ -73,6 +73,7 @@
         "priceCurrency": "USD"
       },
       "featureList": [
+        "Phone Sync (Wi-Fi QR Code): scan QR on iPhone or Android to send screenshots and photos directly into SnapJor Editor with zero extra apps",
         "1-Click Smart Auto-Detect window and panel capture",
         "Dual-monitor Mixed-DPI 1:1 cross-monitor drag capture",
         "Auto-Scroll and Panoramic scrolling capture",
@@ -160,6 +161,7 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary">
+        <a href="#phone-sync" data-i18n="nav.phoneSync">📱 Phone Sync</a>
         <a href="#features" data-i18n="nav.features">ฟีเจอร์เด่น</a>
         <a href="#downloads" data-i18n="nav.versions">ทุกเวอร์ชัน</a>
         <a href="#quickstart" data-i18n="nav.quickstart">วิธีใช้งาน</a>
@@ -199,7 +201,7 @@
           </div>
 
           <h1 class="hero-title" data-i18n="hero.title">
-            แคปหน้าจอ แต่งภาพไว<br />
+            แคปหน้าจอ ส่งรูปจากมือถือไว<br />
             <span class="gradient-text">พร้อม AI / MCP ในตัว</span>
           </h1>
 
@@ -239,8 +241,8 @@
               <span class="stat-label" data-i18n="stat.downloads">ยอดดาวน์โหลดรวม</span>
             </div>
             <div class="stat-pill">
-              <span class="stat-value">1-Click</span>
-              <span class="stat-label" data-i18n="stat.autodetect">Auto-Detect กรอบ</span>
+              <span class="stat-value">QR Wi-Fi</span>
+              <span class="stat-label" data-i18n="stat.phoneSync">📱 Phone Sync</span>
             </div>
             <div class="stat-pill">
               <span class="stat-value">2 จอ</span>
@@ -326,6 +328,65 @@
               <div class="shelf-thumb"></div>
               <div class="shelf-thumb"></div>
               <div class="shelf-status">History · Auto-Saved</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phone Sync Spotlight Section (v2.3.0) -->
+    <section class="phone-sync-section" id="phone-sync">
+      <div class="container">
+        <div class="phone-spotlight">
+          <div>
+            <div class="phone-spotlight-badge" data-i18n="ps.badge">✨ ใหม่ใน v2.3.0 · 📱 Phone Sync</div>
+            <h2 data-i18n="ps.title">ส่งภาพจาก iPhone &amp; Android เข้าคอมใน 3 วินาที — แค่สแกน QR Code</h2>
+            <p class="phone-spotlight-desc" data-i18n="ps.desc">ไม่ต้องต่อสาย USB ไม่ต้องส่งเข้า LINE ให้ภาพแตก และไม่ต้องลงแอปเสริมบนมือถือ! แค่กดเปิด 📱 Phone Sync ใน SnapJor แล้วใช้กล้องมือถือสแกน QR เพื่อเลือกรูปแคปหน้าจอหรือถ่ายรูปใหม่ส่งเด้งเข้า Editor บนคอมพร้อมคัดลอกลงคลิปบอร์ดทันที</p>
+
+            <div class="phone-steps-row">
+              <div class="phone-step-chip">
+                <strong data-i18n="ps.step1.title">1. ต่อ Wi-Fi เดียวกัน</strong>
+                <span data-i18n="ps.step1.desc">คอมและมือถืออยู่ในวง Wi-Fi เดียวกัน</span>
+              </div>
+              <div class="phone-step-chip">
+                <strong data-i18n="ps.step2.title">2. สแกน QR Code</strong>
+                <span data-i18n="ps.step2.desc">ใช้กล้อง iPhone / Android ส่องได้เลย</span>
+              </div>
+              <div class="phone-step-chip">
+                <strong data-i18n="ps.step3.title">3. เลือกรูปกดส่ง</strong>
+                <span data-i18n="ps.step3.desc">ภาพเด้งเข้า SnapJor พร้อม Ctrl+V ทันที</span>
+              </div>
+            </div>
+
+            <div class="phone-trust-row">
+              <span class="phone-trust-pill" data-i18n="ps.pill1">✅ ไม่ต้องลงแอปบนมือถือ</span>
+              <span class="phone-trust-pill" data-i18n="ps.pill2">🔒 วิ่งเฉพาะใน LAN ส่วนตัว</span>
+              <span class="phone-trust-pill" data-i18n="ps.pill3">🖼️ รองรับส่งหลายรูป + แปลง HEIC</span>
+            </div>
+          </div>
+
+          <div class="phone-visual-card" aria-hidden="true">
+            <div class="phone-flow-row">
+              <div class="phone-device-pill">
+                <span class="dev-ico">📱</span>
+                <span>iPhone / Android</span>
+              </div>
+              <span class="phone-flow-arrow">⟶</span>
+              <div class="phone-device-pill">
+                <span class="dev-ico">💻</span>
+                <span>SnapJor Editor</span>
+              </div>
+            </div>
+            <div class="phone-qr-demo">
+              <div class="phone-qr-icon">
+                <svg width="52" height="52" viewBox="0 0 24 24" fill="#0f172a">
+                  <path d="M3 3h7v7H3V3zm2 2v3h3V5H5zm9-2h7v7h-7V3zm2 2v3h3V5h-3zM3 14h7v7H3v-7zm2 2v3h3v-3H5zm11-2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h3v2h-3v-2zm-4 2h2v3h-2v-3zm4 1h3v2h-3v-2zm-2-5h2v2h-2v-2z"/>
+                </svg>
+              </div>
+              <div class="phone-qr-meta">
+                <strong data-i18n="ps.cardTitle">สแกนครั้งเดียว ส่งภาพได้ทันที</strong>
+                <span data-i18n="ps.cardSub">เลือกภาพแคปจากเครื่องหรือเปิดกล้องถ่ายรูปใหม่ ส่งตรงเข้าคอมด้วยความละเอียดเต็มผ่าน Wi-Fi</span>
+              </div>
             </div>
           </div>
         </div>
@@ -498,6 +559,11 @@
           <details class="faq-item">
             <summary data-i18n="faq.4.q">ถ้าอยากย้อนกลับไปใช้เวอร์ชันเก่ากว่าทำอย่างไร?</summary>
             <p data-i18n="faq.4.a">ทำได้ 2 วิธีครับ: กดเลือกดาวน์โหลดไฟล์ `.zip` ของเวอร์ชันที่ต้องการจากหน้าเว็บนี้ หรือเปิดแอป SnapJor → กดปุ่ม `🔄 อัปเดต` → เลือก `⏪ ย้อนกลับ` เวอร์ชันที่ต้องการในแอปได้เลย</p>
+          </details>
+
+          <details class="faq-item">
+            <summary data-i18n="faq.5.q">ฟีเจอร์ 📱 Phone Sync ต้องลงแอปเพิ่มบน iPhone หรือ Android ไหม? ปลอดภัยหรือเปล่า?</summary>
+            <p data-i18n="faq.5.a">ไม่ต้องลงแอปอะไรเพิ่มเลยครับ! ใช้กล้องมือถือสแกน QR Code จากหน้าต่าง Phone Sync ใน SnapJor เพื่อเปิดหน้าอัปโหลดผ่านเบราว์เซอร์ได้ทันที และภาพทั้งหมดถูกส่งตรงในวง Wi-Fi ส่วนตัว (LAN) ของคุณพร้อมรหัส Token โดยไม่ผ่านเซิร์ฟเวอร์ภายนอกหรืออินเทอร์เน็ตครับ</p>
           </details>
         </div>
       </div>
