@@ -310,7 +310,7 @@ class ArrowAnnotation extends AnnotationItem {
 
   getBounds() {
     if (this.arrowStyle === 'cursor' || this.arrowStyle === 'hand') {
-      const r = Math.ceil(42 * this.getIconScale());
+      const r = Math.ceil(42 * this.getIconScale() + (this.selected ? 24 : 4));
       const left = Math.min(this.startX, this.endX) - r;
       const top = Math.min(this.startY, this.endY) - r;
       const right = Math.max(this.startX, this.endX) + r;

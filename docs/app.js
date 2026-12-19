@@ -13,6 +13,26 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.2.1',
+      releaseDate: '2026-12-19',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.2.1-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.2.1/SnapJor-v2.2.1-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.2.1`,
+      sha256: 'c3dfaaca9437b555968792cabe9f32b257285492c76ea69cf3a1d414930a459f',
+      notesTh: [
+        '🛠️ แก้บัคเล็กน้อยและเก็บรายละเอียดหลัง v2.2.0: Flush คิวบันทึกก่อนสลับรูปใน History ป้องกันงานแก้ล่าสุดหาย',
+        '🎯 เผื่อขอบปุ่มหมุน ↻ บนมือชี้/เคอร์เซอร์ไม่ให้เบียดขอบแคนวาส และลบโค้ดตกค้างที่ไม่ได้ใช้งาน',
+        '🔗 แก้ลิงก์ Rollback เวอร์ชันเก่าใน version.json ให้ชี้มาที่ Repo SnapJor ทั้งหมด'
+      ],
+      notesEn: [
+        'Minor bug fixes & polish after v2.2.0: Flush pending History save queue before switching images so recent edits are never lost.',
+        'Expanded selected bounds for cursor/hand rotate handle and removed leftover dead code.',
+        'Updated legacy rollback URLs in version.json to point to the SnapJor repository.'
+      ]
+    },
+    {
       version: '2.2.0',
       releaseDate: '2026-12-19',
       sizeMb: 151.3,

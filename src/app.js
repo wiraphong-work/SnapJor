@@ -748,12 +748,6 @@ class SnapJorApp {
           this.editor.selectedAnnotation.radius = Math.max(8, 7 + (val * 1.4));
         } else if (this.editor.selectedAnnotation.type === 'sticker') {
           this.editor.selectedAnnotation.size = Math.max(24, 28 + (val * 4));
-        } else if (
-          this.editor.selectedAnnotation.type === 'arrow' &&
-          (this.editor.selectedAnnotation.arrowStyle === 'cursor' || this.editor.selectedAnnotation.arrowStyle === 'hand') &&
-          typeof this.editor.selectedAnnotation.setIconLengthFromStrokeWidth === 'function'
-        ) {
-          this.editor.selectedAnnotation.setIconLengthFromStrokeWidth(val);
         }
         this.editor.saveState();
         this.editor.render();
@@ -1696,6 +1690,9 @@ class SnapJorApp {
     if (this._saveShelfTimeout) {
       clearTimeout(this._saveShelfTimeout);
       this._saveShelfTimeout = null;
+      if (this.activeShelfId && this.activeShelfId !== item.id && !this._isLoadingShelfItem) {
+        this.saveActiveShelfItemState();
+      }
     }
     this._isLoadingShelfItem = true;
     this.activeShelfId = item.id;
