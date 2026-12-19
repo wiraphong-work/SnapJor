@@ -7,7 +7,7 @@
   const REPO = 'wiraphong-work/SnapJor';
   const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
   const VERSION_JSON_URL = `https://raw.githubusercontent.com/${REPO}/main/version.json`;
-  const CACHE_KEY = 'snapjor_web_releases_cache_v1';
+  const CACHE_KEY = 'snapjor_web_releases_cache_v2';
   const CACHE_TTL_MS = 5 * 60 * 1000;
 
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
@@ -15,10 +15,13 @@
     {
       version: '2.3.0',
       releaseDate: '2026-12-19',
-      sizeMb: 151.3,
+      sizeMb: 110.6,
+      portableSizeMb: 151.2,
       downloads: 0,
-      assetName: 'SnapJor-v2.3.0-win64.zip',
-      downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.0/SnapJor-v2.3.0-win64.zip`,
+      assetName: 'SnapJor-Setup-v2.3.0.exe',
+      portableAssetName: 'SnapJor-v2.3.0-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.0/SnapJor-Setup-v2.3.0.exe`,
+      portableDownloadUrl: `https://github.com/${REPO}/releases/download/v2.3.0/SnapJor-v2.3.0-win64.zip`,
       releaseUrl: `https://github.com/${REPO}/releases/tag/v2.3.0`,
       sha256: '1893e5f99fd1a5bd991f1af7fef107a59c97b0a3b12e2782eb1f12071a5503a9',
       notesTh: [
@@ -405,6 +408,8 @@
       'dyn.heroDownload': 'ดาวน์โหลด SnapJor v{ver}',
       'dyn.latestPill': '✨ ล่าสุด (Latest)',
       'dyn.downloadBtn': 'ดาวน์โหลด .zip',
+      'dyn.downloadExeBtn': 'ดาวน์โหลด .exe',
+      'dyn.portableLink': '📦 หรือดาวน์โหลดแบบพกพา Portable (.zip{size})',
       'dyn.githubNotes': 'GitHub ↗',
       'dyn.copySha': 'SHA-256',
       'dyn.showNotes': '▾ ดูรายละเอียดการเปลี่ยนแปลง ({n} รายการ)',
@@ -502,6 +507,8 @@
       'dyn.heroDownload': 'Download SnapJor v{ver}',
       'dyn.latestPill': '✨ Latest',
       'dyn.downloadBtn': 'Download .zip',
+      'dyn.downloadExeBtn': 'Download .exe',
+      'dyn.portableLink': '📦 Or download Portable (.zip{size})',
       'dyn.githubNotes': 'GitHub ↗',
       'dyn.copySha': 'SHA-256',
       'dyn.showNotes': '▾ Show release notes ({n} items)',
@@ -672,6 +679,23 @@
     if (metaSize) metaSize.textContent = latest.sizeMb ? `${latest.sizeMb} MB` : 'Windows 64-bit';
     if (metaDate) metaDate.textContent = latest.releaseDate || '';
 
+    const portableRow = document.getElementById('hero-portable-row');
+    const portableLink = document.getElementById('hero-portable-link');
+    if (portableRow && portableLink) {
+      if (latest.portableDownloadUrl) {
+        portableRow.style.display = '';
+        portableLink.href = safeGithubUrl(latest.portableDownloadUrl, '#downloads');
+        const pSize = latest.portableSizeMb ? ` · ${latest.portableSizeMb} MB` : '';
+        portableLink.textContent = t('dyn.portableLink', { size: pSize });
+        portableLink.onclick = () => {
+          bumpDownloadCount(ver);
+          showToast(t('dyn.dlStarted', { ver }));
+        };
+      } else {
+        portableRow.style.display = 'none';
+      }
+    }
+
     const totalDownloads = releasesData.reduce((sum, r) => sum + (Number(r.downloads) || 0), 0);
     const totalFmt = totalDownloads.toLocaleString();
     const latestDlFmt = (Number(latest.downloads) || 0).toLocaleString();
@@ -824,8 +848,9 @@
                 <polyline points="7 10 12 15 17 10"/>
                 <line x1="12" y1="15" x2="12" y2="3"/>
               </svg>
-              <span>${escapeHtml(t('dyn.downloadBtn'))}</span>
+              <span>${escapeHtml(/\.exe$/i.test(rel.assetName || '') ? t('dyn.downloadExeBtn') : t('dyn.downloadBtn'))}</span>
             </a>
+            ${rel.portableDownloadUrl ? `<a href="${escapeHtml(safeGithubUrl(rel.portableDownloadUrl, safeDl))}" class="btn btn-secondary btn-sm btn-dl-ver" data-ver="${escapeHtml(rel.version)}">📦 .zip</a>` : ''}
             ${shaBtnHtml}
             <a href="${escapeHtml(safeRelUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">
               ${escapeHtml(t('dyn.githubNotes'))}
@@ -906,13 +931,21 @@
         if (rel.html_url) entry.releaseUrl = rel.html_url;
 
         const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        const exeAsset = assets.find((a) => a && /\.exe$/i.test(a.name || ''));
         const zipAsset = assets.find((a) => a && /\.zip$/i.test(a.name || ''));
-        if (zipAsset) {
-          entry.assetName = zipAsset.name;
-          entry.downloadUrl = zipAsset.browser_download_url;
-          if (zipAsset.size) entry.sizeMb = Math.round((zipAsset.size / (1024 * 1024)) * 10) / 10;
-          if (typeof zipAsset.download_count === 'number') entry.downloads = zipAsset.download_count;
+        const primaryAsset = exeAsset || zipAsset;
+        if (primaryAsset) {
+          entry.assetName = primaryAsset.name;
+          entry.downloadUrl = primaryAsset.browser_download_url;
+          if (primaryAsset.size) entry.sizeMb = Math.round((primaryAsset.size / (1024 * 1024)) * 10) / 10;
         }
+        if (exeAsset && zipAsset) {
+          entry.portableAssetName = zipAsset.name;
+          entry.portableDownloadUrl = zipAsset.browser_download_url;
+          if (zipAsset.size) entry.portableSizeMb = Math.round((zipAsset.size / (1024 * 1024)) * 10) / 10;
+        }
+        const totalAssetDl = assets.reduce((s, a) => s + (a && typeof a.download_count === 'number' ? a.download_count : 0), 0);
+        if (assets.length > 0) entry.downloads = totalAssetDl;
         const parsedEn = parseGithubBullets(rel.body);
         if (parsedEn.length > 0) entry.notesEn = parsedEn;
       });
