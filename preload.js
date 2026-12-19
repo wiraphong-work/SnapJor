@@ -129,5 +129,14 @@ contextBridge.exposeInMainWorld('snapjorAPI', {
   getVersionHistory: () => ipcRenderer.invoke('get-version-history'),
   checkForUpdate: () => ipcRenderer.invoke('check-for-update'),
   applyAppUpdate: (payload) => ipcRenderer.invoke('apply-app-update', payload),
-  consumePostUpdateNotice: () => ipcRenderer.invoke('consume-post-update-notice')
+  consumePostUpdateNotice: () => ipcRenderer.invoke('consume-post-update-notice'),
+
+  // Phone Sync (Wi-Fi Local Receiver + QR Code for iPhone & Android)
+  getPhoneSyncStatus: () => ipcRenderer.invoke('phone-sync-get-status'),
+  togglePhoneSync: (enabled) => ipcRenderer.invoke('phone-sync-toggle', { enabled }),
+  updatePhoneSyncConfig: (cfg) => ipcRenderer.invoke('phone-sync-update-config', cfg),
+  regeneratePhoneSyncToken: () => ipcRenderer.invoke('phone-sync-regenerate-token'),
+  onPhoneSyncImage: (callback) => {
+    ipcRenderer.on('phone-sync-image', (event, payload) => callback(payload));
+  }
 });

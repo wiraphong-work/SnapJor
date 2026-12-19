@@ -44,7 +44,7 @@
         </button>
         <button class="titlebar-btn-settings" id="btn-open-updater" data-i18n-title="titlebar.updatesTitle" title="ตรวจสอบอัปเดตหรือสลับเวอร์ชันจาก GitHub">
           <span data-i18n="titlebar.updates">🔄 อัปเดต</span>
-          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.2.1</span>
+          <span id="badge-app-version" style="opacity: 0.85; font-size: 10.5px;">v2.3.0</span>
         </button>
         <label class="autostart-toggle" data-i18n-title="titlebar.quickBarTitle"
           title="แสดงแถบเมนูด่วนขอบจอ (Quick Bar) เพื่อเรียกใช้โหมดแคปภาพและต่อภาพได้ทันที">
@@ -56,6 +56,10 @@
         </button>
         <button class="titlebar-btn-settings" id="btn-open-mcp" data-i18n-title="titlebar.mcpTitle" title="เชื่อมต่อ SnapJor กับ AI (Antigravity / Claude / Cursor) ใน 1 คลิก">
           <span data-i18n="titlebar.mcp">🤖 AI / MCP</span>
+        </button>
+        <button class="titlebar-btn-settings" id="btn-open-phone-sync" title="รับภาพแคปหน้าจอจาก iPhone / Android ผ่าน Wi-Fi + QR Code">
+          <span id="phone-sync-dot" style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#64748b;margin-right:4px;vertical-align:middle;"></span>
+          <span>📱 Phone Sync</span>
         </button>
         <button class="lang-toggle-btn" id="btn-lang-toggle" data-i18n-title="titlebar.langTitle" title="สลับภาษา ไทย / English">
           <span>🌐</span>
@@ -1269,7 +1273,7 @@
         <div style="display: flex; align-items: center; justify-content: space-between; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 10px 14px; gap: 8px;">
           <div>
             <div style="font-size: 12px; color: #64748B;" data-i18n="modal.updCurrent">เวอร์ชันที่ใช้งานอยู่</div>
-            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.2.1</div>
+            <div style="font-size: 16px; font-weight: 800; color: #0F172A;" id="lbl-current-version">v2.3.0</div>
           </div>
           <div style="display: flex; align-items: center; gap: 6px;">
             <button class="btn btn-ghost" id="btn-show-whats-new" data-i18n="modal.updWhatsNew" style="font-size: 12px; padding: 6px 10px;">✨ มีอะไรใหม่</button>
@@ -1365,13 +1369,95 @@
     </div>
   </div>
 
+  <!-- Modal: Phone Sync (Wi-Fi Local Receiver + QR Code) -->
+  <div class="modal-backdrop" id="modal-phone-sync" style="display: none;">
+    <div class="modal-dialog" style="max-width: 620px; width: 92vw; max-height: 88vh; overflow-y: auto;">
+      <div class="modal-header">
+        <h3 style="display:flex;align-items:center;gap:8px;margin:0;">📱 Phone Sync <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:#e0f2fe;color:#0369a1;">สแกน QR ส่งรูปทันที</span></h3>
+        <button class="modal-close" id="btn-close-phone-sync" title="ปิด">✕</button>
+      </div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:14px;padding:18px 20px;">
+        <!-- Status Banner + Toggle -->
+        <div id="phone-sync-status-banner" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;">
+          <div style="display:flex;flex-direction:column;gap:2px;">
+            <div id="phone-sync-status-text" style="font-weight:700;font-size:13.5px;color:#0f172a;">⚪ ปิดตัวรับสัญญาณ Wi-Fi อยู่</div>
+            <div id="phone-sync-status-sub" style="font-size:12px;color:#475569;">เปิดสวิตช์แล้วใช้กล้องมือถือ (iPhone / Android) สแกน QR เพื่อส่งรูปได้เลย ไม่ต้องลงแอป</div>
+          </div>
+          <button class="btn btn-primary" id="btn-toggle-phone-sync" style="white-space:nowrap;padding:8px 16px;font-weight:700;">▶ เปิดรับภาพ</button>
+        </div>
+
+        <!-- Clean 3-step visual strip -->
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:12px;text-align:center;">
+          <div style="padding:9px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;">
+            <div style="font-weight:700;color:#0369a1;">1. ต่อ Wi-Fi เดียวกัน</div>
+            <div style="color:#475569;margin-top:2px;">คอมและมือถือวงเดียวกัน</div>
+          </div>
+          <div style="padding:9px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;">
+            <div style="font-weight:700;color:#0369a1;">2. สแกน QR Code</div>
+            <div style="color:#475569;margin-top:2px;">ใช้กล้องมือถือส่องได้เลย</div>
+          </div>
+          <div style="padding:9px 10px;border-radius:8px;background:#f0f9ff;border:1px solid #bae6fd;">
+            <div style="font-weight:700;color:#0369a1;">3. เลือกรูปกดส่ง</div>
+            <div style="color:#475569;margin-top:2px;">เด้งเข้า SnapJor ทันที</div>
+          </div>
+        </div>
+
+        <!-- Main 2-column grid: Big QR on left, Simple Controls on right -->
+        <div style="display:grid;grid-template-columns:224px 1fr;gap:16px;align-items:center;">
+          <!-- Left: QR Code -->
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:12px;background:#f8fafc;border:1px solid #cbd5e1;">
+            <div id="phone-sync-qr-box" style="width:200px;height:200px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:4px;"></div>
+            <div style="font-size:11.5px;text-align:center;color:#475569;line-height:1.4;">สแกนด้วยกล้อง iPhone / Android<br/>ไม่ต้องติดตั้งแอปเสริม</div>
+          </div>
+
+          <!-- Right: Essential Options Only -->
+          <div style="display:flex;flex-direction:column;gap:11px;min-width:0;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <label for="select-phone-sync-ip" style="font-size:12px;font-weight:600;white-space:nowrap;color:#1e293b;">🌐 Wi-Fi / IP:</label>
+              <select class="styled-select" id="select-phone-sync-ip" style="flex:1;min-width:0;padding:6px 8px;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;"></select>
+            </div>
+
+            <!-- Web Upload URL -->
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="font-size:11.5px;font-weight:600;color:#334155;">🔗 ลิงก์ส่งรูป (เผื่อเปิดบนเบราว์เซอร์มือถือ)</div>
+              <div style="display:flex;gap:6px;">
+                <input class="styled-select" id="phone-sync-web-url" type="text" readonly style="flex:1;min-width:0;padding:6px 8px;background:#f8fafc;color:#0f172a;border:1px solid #cbd5e1;font-size:11.5px;font-family:monospace;" />
+                <button class="btn btn-secondary" id="btn-copy-phone-web-url" style="padding:5px 10px;font-size:11.5px;white-space:nowrap;">📋 คัดลอก</button>
+              </div>
+            </div>
+
+            <!-- Checkboxes -->
+            <div style="display:flex;flex-direction:column;gap:7px;padding-top:2px;font-size:12.5px;color:#1e293b;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="chk-phone-autocopy" checked />
+                <span>📋 คัดลอกภาพลงคลิปบอร์ดทันที (พร้อมกด Ctrl+V)</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="chk-phone-autofocus" checked />
+                <span>🪟 เด้งหน้าต่าง SnapJor ขึ้นมาเมื่อมีภาพเข้า</span>
+              </label>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="chk-phone-autostart" />
+                <span>🚀 เปิดรับภาพอัตโนมัติทุกครั้งที่เปิด SnapJor</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="font-size:11.5px;color:#64748b;padding:0 2px;">
+          🛡️ ข้อมูลวิ่งเฉพาะใน Wi-Fi วงเดียวกัน ไม่ผ่านอินเทอร์เน็ต — หากเปิดครั้งแรกแล้ว Windows Firewall ถาม ให้กด <strong>Allow access</strong> ครับ
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: What's New Celebration Popup (Auto-shown after updating to a new version!) -->
   <div class="modal-backdrop" id="modal-whats-new" style="display: none;">
     <div class="modal-dialog whats-new-dialog">
       <div class="whats-new-hero">
         <button class="whats-new-close" id="btn-close-whats-new" title="Close">✕</button>
         <div class="whats-new-badge-row">
-          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.2.1</span>
+          <span class="whats-new-pill" id="whats-new-ver-pill">✨ SnapJor v2.3.0</span>
           <span class="whats-new-date" id="whats-new-date"></span>
         </div>
         <h2 class="whats-new-title" id="whats-new-title" data-i18n="whatsNew.title">อัปเดตเวอร์ชันใหม่เรียบร้อย! 🎉</h2>

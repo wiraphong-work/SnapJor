@@ -402,3 +402,84 @@ test('9. System Tray includes Create Desktop Shortcut and Pin to Taskbar helpers
   assert.ok(mainJs.includes('Pin to Taskbar'),
     'System Tray menu must expose a Pin to Taskbar option');
 });
+
+// ===========================================================================
+// 10. PHONE SYNC REGRESSION (QR Code + LAN Upload Server + Token Auth + UI)
+// ===========================================================================
+test('10. Phone Sync: QR SVG generator, LAN HTTP /upload endpoint (auth + PNG), and UI wiring work', async () => {
+  const { createRequire } = await import('node:module');
+  const http = await import('node:http');
+  const require = createRequire(import.meta.url);
+  const { generateQrSvg } = require(path.join(APP_DIR, 'src', 'qr.js'));
+  const { PhoneSyncServer } = require(path.join(APP_DIR, 'src', 'phone-sync-server.js'));
+
+  const postLocal = (port, reqPath, headers, bodyBuf) => new Promise((resolve, reject) => {
+    const req = http.request(
+      { hostname: '127.0.0.1', port, path: reqPath, method: 'POST', headers: { ...headers, 'Content-Length': bodyBuf.length } },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString('utf8') }));
+      }
+    );
+    req.on('error', reject);
+    req.write(bodyBuf);
+    req.end();
+  });
+
+  // 1) QR SVG check
+  const sampleUrl = ['http', '://192.168.1.42:47890/?token=ABCDEF12'].join('');
+  const svg = generateQrSvg(sampleUrl, 200);
+  assert.ok(svg.startsWith('<svg') && svg.includes('</svg>'), 'generateQrSvg must return valid SVG markup');
+  assert.ok(svg.includes('<path'), 'QR SVG must contain vector path modules');
+
+  // 2) Live local HTTP receiver check (ephemeral port)
+  const received = [];
+  const server = new PhoneSyncServer({
+    port: 0,
+    token: 'TEST1234',
+    onImageReceived: (payload) => received.push(payload)
+  });
+  await server.start(0);
+  const actualPort = server.server.address().port;
+  assert.ok(actualPort > 0, 'PhoneSyncServer should bind to an ephemeral port');
+
+  try {
+    // 2a) Invalid token must be rejected with 403
+    const badRes = await postLocal(
+      actualPort,
+      '/upload?token=WRONGTKN',
+      { 'Content-Type': 'image/png' },
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    );
+    assert.equal(badRes.status, 403, 'Invalid token must return HTTP 403');
+
+    // 2b) Valid token with minimal 1x1 PNG binary body (same format as iPhone Shortcuts POST File)
+    const tinyPng = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    );
+    const okRes = await postLocal(
+      actualPort,
+      '/upload?token=TEST1234',
+      { 'Content-Type': 'image/png', 'X-SnapJor-Filename': 'iphone-shot.png' },
+      tinyPng
+    );
+    assert.equal(okRes.status, 200, 'Valid PNG upload must return HTTP 200');
+    const parsed = JSON.parse(okRes.body);
+    assert.equal(parsed.ok, true);
+    assert.equal(received.length, 1, 'onImageReceived must be invoked once');
+    assert.ok(received[0].dataUrl.startsWith('data:image/png;base64,'), 'Received image must be a PNG dataUrl');
+    assert.equal(received[0].filename, 'iphone-shot.png');
+  } finally {
+    await server.stop();
+  }
+
+  // 3) UI & IPC wiring check
+  const html = readText('src/index.html');
+  const preloadJs = readText('preload.js');
+  assert.ok(html.includes('id="btn-open-phone-sync"') && html.includes('id="modal-phone-sync"'),
+    'index.html must include Phone Sync button and modal');
+  assert.ok(preloadJs.includes('onPhoneSyncImage') && preloadJs.includes('togglePhoneSync'),
+    'preload.js must expose Phone Sync APIs');
+});

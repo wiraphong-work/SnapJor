@@ -13,6 +13,24 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.3.0',
+      releaseDate: '2026-12-19',
+      sizeMb: 151.3,
+      downloads: 0,
+      assetName: 'SnapJor-v2.3.0-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.0/SnapJor-v2.3.0-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.3.0`,
+      sha256: '1893e5f99fd1a5bd991f1af7fef107a59c97b0a3b12e2782eb1f12071a5503a9',
+      notesTh: [
+        '📱 ฟีเจอร์ใหม่ Phone Sync (Wi-Fi Local Receiver + QR Code): สแกน QR Code ด้วยกล้อง iPhone หรือ Android เพื่อส่งภาพแคปหน้าจอหรือถ่ายรูปใหม่เด้งเข้า SnapJor Editor บนคอมทันทีพร้อมคัดลอกลงคลิปบอร์ด',
+        '⚡ ไม่ต้องลงแอปเสริม ข้อมูลวิ่งเฉพาะในวง Wi-Fi เดียวกัน พร้อมรองรับยิงตรงผ่าน Apple Shortcuts / Android'
+      ],
+      notesEn: [
+        'New Phone Sync (Wi-Fi Local Receiver + QR Code): Scan the QR code with iPhone or Android camera to upload screenshots or take photos straight into SnapJor Editor with instant clipboard copy.',
+        'Zero extra apps required; transfers stay strictly on your local Wi-Fi network, with direct /upload API support for Apple Shortcuts and Android.'
+      ]
+    },
+    {
       version: '2.2.1',
       releaseDate: '2026-12-19',
       sizeMb: 151.3,

@@ -80,6 +80,19 @@ class SnapJorApp {
       });
     }
 
+    // Listen for Phone Sync incoming image from iPhone / Android
+    if (window.snapjorAPI && window.snapjorAPI.onPhoneSyncImage) {
+      window.snapjorAPI.onPhoneSyncImage((payload) => {
+        if (!payload || !payload.dataUrl) return;
+        this.onNewCapture(payload.dataUrl);
+        const suffix = payload.autoCopied ? ' (คัดลอกลงคลิปบอร์ดแล้ว)' : '';
+        this.showToast(`📱 รับภาพจากมือถือแล้ว!${suffix}`);
+        if (typeof this.refreshPhoneSyncStatus === 'function') {
+          this.refreshPhoneSyncStatus();
+        }
+      });
+    }
+
     if (window.snapjorAPI && window.snapjorAPI.onSnipCancelled) {
       window.snapjorAPI.onSnipCancelled(() => {
         this.showToast('ยกเลิกการจับภาพ');
@@ -118,6 +131,7 @@ class SnapJorApp {
     this.setupLanguageSwitcher();
     this.setupAppUpdater();
     this.setupMcpModal();
+    this.setupPhoneSyncModal();
   }
 
   // 1. WINDOW CONTROLS (Electron titlebar & autostart)
@@ -4101,6 +4115,220 @@ class SnapJorApp {
         this.showToast(isEn ? '📋 Copied MCP JSON config to clipboard!' : '📋 คัดลอก Config JSON ลงคลิปบอร์ดแล้ว!');
       };
     }
+  }
+
+  // ==========================================================
+  // PHONE SYNC MODAL (Wi-Fi Local Receiver + QR Code)
+  // ==========================================================
+  setupPhoneSyncModal() {
+    const btnOpen = document.getElementById('btn-open-phone-sync');
+    const modal = document.getElementById('modal-phone-sync');
+    const btnClose = document.getElementById('btn-close-phone-sync');
+    const dot = document.getElementById('phone-sync-dot');
+    const banner = document.getElementById('phone-sync-status-banner');
+    const statusText = document.getElementById('phone-sync-status-text');
+    const statusSub = document.getElementById('phone-sync-status-sub');
+    const btnToggle = document.getElementById('btn-toggle-phone-sync');
+    const qrBox = document.getElementById('phone-sync-qr-box');
+    const ipSelect = document.getElementById('select-phone-sync-ip');
+    const webUrlInput = document.getElementById('phone-sync-web-url');
+    const uploadUrlInput = document.getElementById('phone-sync-upload-url');
+    const btnCopyWeb = document.getElementById('btn-copy-phone-web-url');
+    const btnCopyUpload = document.getElementById('btn-copy-phone-upload-url');
+    const btnRegen = document.getElementById('btn-regen-phone-token');
+    const chkAutoCopy = document.getElementById('chk-phone-autocopy');
+    const chkAutoFocus = document.getElementById('chk-phone-autofocus');
+    const chkAutoStart = document.getElementById('chk-phone-autostart');
+    const tabIos = document.getElementById('tab-phone-ios');
+    const tabAndroid = document.getElementById('tab-phone-android');
+    const guideIos = document.getElementById('guide-phone-ios');
+    const guideAndroid = document.getElementById('guide-phone-android');
+
+    if (!btnOpen || !modal || !window.snapjorAPI || !window.snapjorAPI.getPhoneSyncStatus) return;
+
+    let currentState = null;
+
+    const renderState = (st) => {
+      if (!st) return;
+      currentState = st;
+      const running = !!st.running;
+
+      if (dot) {
+        dot.style.background = running ? '#22c55e' : '#64748b';
+        dot.style.boxShadow = running ? '0 0 6px #22c55e' : 'none';
+      }
+
+      if (banner) {
+        banner.style.background = running ? 'rgba(34,197,94,0.12)' : 'rgba(148,163,184,0.1)';
+        banner.style.borderColor = running ? 'rgba(34,197,94,0.35)' : 'rgba(148,163,184,0.22)';
+      }
+
+      if (statusText) {
+        const countBadge = st.receivedCount > 0 ? ` • รับแล้ว ${st.receivedCount} รูป` : '';
+        statusText.textContent = running
+          ? `🟢 กำลังเปิดรับภาพที่ ${st.ip}:${st.port}${countBadge}`
+          : '⚪ ปิดตัวรับสัญญาณ Wi-Fi อยู่';
+      }
+
+      if (statusSub) {
+        statusSub.textContent = running
+          ? 'มือถือในวง Wi-Fi เดียวกันสามารถสแกน QR หรือยิง Shortcut เข้ามาได้ทันที'
+          : 'เปิดสวิตช์เพื่อให้ iPhone / Android ส่งภาพแคปหน้าจอเข้า SnapJor ในวง Wi-Fi เดียวกัน';
+      }
+
+      if (btnToggle) {
+        btnToggle.textContent = running ? '⏹ หยุดรับภาพ' : '▶ เปิดรับภาพ';
+        btnToggle.className = running ? 'btn btn-secondary' : 'btn btn-primary';
+      }
+
+      if (qrBox) {
+        if (st.qrSvg) {
+          qrBox.innerHTML = st.qrSvg;
+          qrBox.style.opacity = running ? '1' : '0.45';
+        } else {
+          qrBox.textContent = 'QR unavailable';
+        }
+      }
+
+      if (ipSelect) {
+        const addrs = Array.isArray(st.addresses) && st.addresses.length
+          ? st.addresses
+          : [{ name: 'Local', ip: st.ip || '127.0.0.1' }];
+        ipSelect.innerHTML = addrs
+          .map(a => `<option value="${a.ip}" ${a.ip === st.ip ? 'selected' : ''}>${a.ip} (${a.name})</option>`)
+          .join('');
+      }
+
+      if (webUrlInput) webUrlInput.value = st.webUrl || '';
+      if (uploadUrlInput) uploadUrlInput.value = st.uploadUrl || '';
+
+      if (st.config) {
+        if (chkAutoCopy) chkAutoCopy.checked = !!st.config.autoCopy;
+        if (chkAutoFocus) chkAutoFocus.checked = !!st.config.autoFocus;
+        if (chkAutoStart) chkAutoStart.checked = !!st.config.autoStart;
+      }
+    };
+
+    const handleIpcError = (err) => {
+      const msg = String((err && err.message) || err || '');
+      if (msg.includes('No handler registered')) {
+        if (statusText) statusText.textContent = '⚠️ ต้องปิด SnapJor จาก System Tray แล้วเปิดใหม่ 1 รอบ';
+        if (statusSub) statusSub.textContent = 'คลิกขวาไอคอน SnapJor มุมขวาล่าง (ข้างนาฬิกา) → กด Exit / ออกจากโปรแกรม แล้วเปิดใหม่ครับ';
+        this.showToast('⚠️ กรุณาคลิกขวาไอคอน SnapJor มุมขวาล่าง → กด Exit แล้วเปิดโปรแกรมใหม่ครับ');
+      } else {
+        this.showToast(`❌ เกิดข้อผิดพลาด: ${msg}`);
+      }
+    };
+
+    const refresh = async () => {
+      try {
+        const st = await window.snapjorAPI.getPhoneSyncStatus();
+        renderState(st);
+      } catch (err) {
+        console.warn('Phone Sync status error:', err);
+        handleIpcError(err);
+      }
+    };
+    this.refreshPhoneSyncStatus = refresh;
+
+    const copyText = async (text, label) => {
+      if (!text) return;
+      if (window.snapjorAPI.copyTextToClipboard) {
+        await window.snapjorAPI.copyTextToClipboard(text);
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(text);
+      }
+      this.showToast(`📋 คัดลอก${label}ลงคลิปบอร์ดแล้ว!`);
+    };
+
+    btnOpen.onclick = async () => {
+      modal.style.display = 'flex';
+      await refresh();
+    };
+    if (btnClose) btnClose.onclick = () => { modal.style.display = 'none'; };
+    modal.onclick = (e) => { if (e.target === modal) modal.style.display = 'none'; };
+
+    if (btnToggle) {
+      btnToggle.onclick = async () => {
+        btnToggle.disabled = true;
+        try {
+          const wantRun = !(currentState && currentState.running);
+          const res = await window.snapjorAPI.togglePhoneSync(wantRun);
+          renderState(res);
+          if (res && res.success) {
+            this.showToast(res.running ? `🟢 เปิดรับภาพจากมือถือแล้ว (${res.ip}:${res.port})` : '⚪ ปิดตัวรับภาพจากมือถือแล้ว');
+          } else if (res && res.error) {
+            this.showToast(`❌ เปิดรับภาพไม่สำเร็จ: ${res.error}`);
+          }
+        } catch (err) {
+          handleIpcError(err);
+        } finally {
+          btnToggle.disabled = false;
+        }
+      };
+    }
+
+    if (ipSelect) {
+      ipSelect.onchange = async () => {
+        try {
+          const res = await window.snapjorAPI.updatePhoneSyncConfig({ preferredIp: ipSelect.value });
+          renderState(res);
+        } catch (err) {
+          handleIpcError(err);
+        }
+      };
+    }
+
+    if (btnCopyWeb) btnCopyWeb.onclick = () => copyText(webUrlInput && webUrlInput.value, 'ลิงก์หน้าเว็บอัปโหลด');
+    if (btnCopyUpload) btnCopyUpload.onclick = () => copyText(uploadUrlInput && uploadUrlInput.value, 'ลิงก์ API Endpoint');
+
+    if (btnRegen) {
+      btnRegen.onclick = async () => {
+        try {
+          const res = await window.snapjorAPI.regeneratePhoneSyncToken();
+          renderState(res);
+          this.showToast('🔄 สุ่มรหัส Token ใหม่เรียบร้อย (อัปเดต QR และลิงก์แล้ว)');
+        } catch (err) {
+          handleIpcError(err);
+        }
+      };
+    }
+
+    const bindChk = (el, key) => {
+      if (!el) return;
+      el.onchange = async () => {
+        try {
+          const res = await window.snapjorAPI.updatePhoneSyncConfig({ [key]: !!el.checked });
+          renderState(res);
+        } catch (err) {
+          handleIpcError(err);
+        }
+      };
+    };
+    bindChk(chkAutoCopy, 'autoCopy');
+    bindChk(chkAutoFocus, 'autoFocus');
+    bindChk(chkAutoStart, 'autoStart');
+
+    const switchTab = (mode) => {
+      const isIos = mode === 'ios';
+      if (guideIos) guideIos.style.display = isIos ? 'block' : 'none';
+      if (guideAndroid) guideAndroid.style.display = isIos ? 'none' : 'block';
+      if (tabIos) {
+        tabIos.style.background = isIos ? 'rgba(56,189,248,0.18)' : 'transparent';
+        tabIos.style.color = isIos ? '#38bdf8' : 'inherit';
+        tabIos.style.opacity = isIos ? '1' : '0.75';
+      }
+      if (tabAndroid) {
+        tabAndroid.style.background = !isIos ? 'rgba(56,189,248,0.18)' : 'transparent';
+        tabAndroid.style.color = !isIos ? '#38bdf8' : 'inherit';
+        tabAndroid.style.opacity = !isIos ? '1' : '0.75';
+      }
+    };
+    if (tabIos) tabIos.onclick = () => switchTab('ios');
+    if (tabAndroid) tabAndroid.onclick = () => switchTab('android');
+
+    // Initial dot indicator sync on startup
+    refresh();
   }
 
   // Toast Notification

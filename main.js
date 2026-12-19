@@ -4017,3 +4017,165 @@ ipcMain.handle('apply-app-update', async (event, payload) => {
     return { success: false, error: err.message };
   }
 });
+
+// ==========================================================
+// PHONE SYNC — WI-FI LOCAL RECEIVER + QR CODE (iPhone & Android)
+// ==========================================================
+const { PhoneSyncServer, generateToken: generatePhoneSyncToken } = require('./src/phone-sync-server');
+const { generateQrSvg } = require('./src/qr');
+const phoneSyncConfigFile = path.join(app.getPath('userData'), 'phone_sync_config.json');
+
+function readPhoneSyncConfig() {
+  const defaults = {
+    autoStart: false,
+    autoCopy: true,
+    autoFocus: true,
+    port: 47890,
+    preferredIp: '',
+    token: ''
+  };
+  let saved = {};
+  try {
+    if (fs.existsSync(phoneSyncConfigFile)) {
+      saved = JSON.parse(fs.readFileSync(phoneSyncConfigFile, 'utf8').replace(/^\uFEFF/, ''));
+    }
+  } catch (_) {}
+  const cfg = { ...defaults, ...saved };
+  if (!cfg.token) {
+    cfg.token = generatePhoneSyncToken();
+    try { fs.writeFileSync(phoneSyncConfigFile, JSON.stringify(cfg, null, 2), 'utf8'); } catch (_) {}
+  }
+  return cfg;
+}
+
+function writePhoneSyncConfig(partial) {
+  const current = readPhoneSyncConfig();
+  const next = {
+    autoStart: partial.autoStart !== undefined ? !!partial.autoStart : current.autoStart,
+    autoCopy: partial.autoCopy !== undefined ? !!partial.autoCopy : current.autoCopy,
+    autoFocus: partial.autoFocus !== undefined ? !!partial.autoFocus : current.autoFocus,
+    port: Number(partial.port) > 1024 ? Number(partial.port) : current.port,
+    preferredIp: partial.preferredIp !== undefined ? String(partial.preferredIp || '') : current.preferredIp,
+    token: partial.token ? String(partial.token) : current.token
+  };
+  try {
+    fs.writeFileSync(phoneSyncConfigFile, JSON.stringify(next, null, 2), 'utf8');
+  } catch (err) {
+    debugLog('writePhoneSyncConfig warning:', err);
+  }
+  return next;
+}
+
+let phoneSyncConfig = readPhoneSyncConfig();
+const phoneSyncServer = new PhoneSyncServer({
+  port: phoneSyncConfig.port,
+  token: phoneSyncConfig.token,
+  preferredIp: phoneSyncConfig.preferredIp,
+  convertBufferToDataUrl: (buf, mime) => {
+    try {
+      const img = nativeImage.createFromBuffer(buf);
+      if (img && !img.isEmpty()) {
+        return img.toDataURL();
+      }
+    } catch (_) {}
+    return `data:${mime || 'image/png'};base64,${buf.toString('base64')}`;
+  },
+  onImageReceived: (payload) => {
+    try {
+      const cfg = readPhoneSyncConfig();
+      if (cfg.autoCopy && payload.dataUrl) {
+        try {
+          const img = nativeImage.createFromDataURL(payload.dataUrl);
+          if (!img.isEmpty()) clipboard.writeImage(img);
+        } catch (clipErr) {
+          debugLog('Phone Sync clipboard copy warning:', clipErr);
+        }
+      }
+
+      const deliverToRenderer = () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (cfg.autoFocus) {
+          try { mainWindow.setSkipTaskbar(false); } catch (_) {}
+          if (mainWindow.isMinimized()) mainWindow.restore();
+          mainWindow.show();
+          mainWindow.focus();
+        }
+        mainWindow.webContents.send('phone-sync-image', {
+          dataUrl: payload.dataUrl,
+          filename: payload.filename,
+          sourceIp: payload.sourceIp,
+          autoCopied: !!cfg.autoCopy
+        });
+      };
+
+      if (!mainWindow || mainWindow.isDestroyed()) {
+        createWindow();
+        if (mainWindow && mainWindow.webContents) {
+          mainWindow.webContents.once('did-finish-load', deliverToRenderer);
+        }
+      } else {
+        deliverToRenderer();
+      }
+    } catch (err) {
+      debugLog('Phone Sync onImageReceived error:', err);
+    }
+  }
+});
+
+function buildPhoneSyncResponse() {
+  const cfg = readPhoneSyncConfig();
+  const status = phoneSyncServer.getStatus();
+  let qrSvg = '';
+  try {
+    qrSvg = generateQrSvg(status.webUrl, 210);
+  } catch (err) {
+    debugLog('QR SVG generation error:', err);
+  }
+  return { ...status, config: cfg, qrSvg };
+}
+
+ipcMain.handle('phone-sync-get-status', async () => {
+  return buildPhoneSyncResponse();
+});
+
+ipcMain.handle('phone-sync-toggle', async (event, { enabled } = {}) => {
+  try {
+    const wantRun = enabled !== undefined ? !!enabled : !phoneSyncServer.running;
+    if (wantRun) {
+      const cfg = readPhoneSyncConfig();
+      phoneSyncServer.setPreferredIp(cfg.preferredIp);
+      await phoneSyncServer.start(cfg.port);
+    } else {
+      await phoneSyncServer.stop();
+    }
+    return { success: true, ...buildPhoneSyncResponse() };
+  } catch (err) {
+    return { success: false, error: err.message, ...buildPhoneSyncResponse() };
+  }
+});
+
+ipcMain.handle('phone-sync-update-config', async (event, partial = {}) => {
+  const next = writePhoneSyncConfig(partial);
+  phoneSyncConfig = next;
+  phoneSyncServer.setPreferredIp(next.preferredIp);
+  return { success: true, ...buildPhoneSyncResponse() };
+});
+
+ipcMain.handle('phone-sync-regenerate-token', async () => {
+  const newToken = generatePhoneSyncToken();
+  phoneSyncServer.setToken(newToken);
+  phoneSyncConfig = writePhoneSyncConfig({ token: newToken });
+  return { success: true, ...buildPhoneSyncResponse() };
+});
+
+app.whenReady().then(() => {
+  if (phoneSyncConfig && phoneSyncConfig.autoStart) {
+    phoneSyncServer.start(phoneSyncConfig.port).catch((err) => {
+      debugLog('Phone Sync auto-start failed:', err);
+    });
+  }
+});
+
+app.on('before-quit', () => {
+  phoneSyncServer.stop().catch(() => {});
+});
