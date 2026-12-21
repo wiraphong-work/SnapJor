@@ -1320,9 +1320,12 @@ function toggleMainWindow() {
   }
 }
 
+let shortcutsPaused = false;
+
 function registerGlobalShortcuts() {
   const result = { capture: false, toggle: false, combiner: false };
   try {
+    shortcutsPaused = false;
     globalShortcut.unregisterAll();
     isSnipEscRegistered = false;
     const config = readShortcutsConfig();
@@ -3430,6 +3433,23 @@ ipcMain.handle('reset-shortcuts-config', async () => {
     updateTrayMenu();
     return { success: true, config: DEFAULT_SHORTCUTS, registered: regResult };
   } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle('set-shortcuts-paused', async (event, paused) => {
+  try {
+    if (paused) {
+      shortcutsPaused = true;
+      globalShortcut.unregisterAll();
+      isSnipEscRegistered = false;
+    } else if (shortcutsPaused) {
+      shortcutsPaused = false;
+      registerGlobalShortcuts();
+    }
+    return { success: true, paused: shortcutsPaused };
+  } catch (err) {
+    console.error('Failed to toggle global shortcuts pause state:', err);
     return { success: false, error: err.message };
   }
 });

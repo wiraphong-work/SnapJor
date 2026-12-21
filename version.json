@@ -1,17 +1,24 @@
 {
-    "version":  "2.3.0",
-    "releaseDate":  "2026-12-19",
+    "version":  "2.3.1",
+    "releaseDate":  "2026-12-21",
     "repo":  "wiraphong-work/SnapJor",
     "branch":  "main",
-    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.3.0.zip",
+    "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.3.1.zip",
     "changelog":  [
+                      "⌨️ แก้ปัญหาตั้งคีย์ลัด PrintScreen / Fn + PrtSc บนคีย์บอร์ด mechanical (Issue #17): รองรับการบันทึกปุ่ม PrintScreen ผ่าน keyup, ระงับ Global Shortcut ชั่วคราวระหว่างเปิดหน้าตั้งค่าคีย์ลัด, แจ้งเตือนหาก Windows ดึงปุ่มไปใช้ก่อน และเพิ่มคำแนะนำการปิด Print Screen ใน Windows Settings",
                       "📱 ฟีเจอร์ใหม่ Phone Sync (Wi-Fi Local Receiver + QR Code): สแกน QR Code ด้วยกล้อง iPhone หรือ Android เพื่อส่งภาพแคปหน้าจอหรือถ่ายรูปใหม่เด้งเข้า SnapJor Editor บนคอมทันทีพร้อมคัดลอกลงคลิปบอร์ด ไม่ต้องลงแอปเพิ่ม และรองรับยิงตรงผ่าน Apple Shortcuts / Android ในวง Wi-Fi เดียวกัน",
                       "🛠️ แก้บัคเล็กน้อยและเก็บรายละเอียดหลัง v2.2.0: Flush คิวบันทึกก่อนสลับรูปใน History ป้องกันงานแก้ล่าสุดหาย, เผื่อขอบปุ่มหมุน ↻ บนมือชี้/เคอร์เซอร์ไม่ให้เบียดขอบแคนวาส, ลบโค้ดตกค้างที่ไม่ได้ใช้งาน และแก้ลิงก์ Rollback เวอร์ชันเก่าใน version.json ให้ชี้มาที่ Repo SnapJor ทั้งหมด",
                       "👆 เพิ่มหัวลูกศรแบบเคอร์เซอร์เมาส์และมือชี้สไตล์อิโมจิ (เปลี่ยนสี/หมุน 360°/คลิกวางขนาดเท่ากัน, Issue #16), แก้ครอปรูปที่วางแล้วคัดลอกไม่กลับขนาดเดิม (Issue #15), แก้แคป 2 จอ Mixed-DPI ไม่โดนตัด (Issue #14), ปรับ Auto-Scroll นุ่มนวลขึ้น, อัปเกรด Lazy-Load History ลดอาการค้าง และเพิ่มเมนูสร้างไอคอน Desktop / ปักหมุด Taskbar ใน System Tray",
-                      "🚀 แก้ปัญหาเปิดเครื่องใหม่แล้ว SnapJor ไม่รันอัตโนมัติ (Auto-Start Migration): ลงทะเบียนสิทธิ์เปิดพร้อม Windows ใหม่ในชื่อ SnapJor ให้อัตโนมัติสำหรับเครื่องที่ย้าย/อัปเกรดมาจาก SnapFlow หรือ SnagitStudio และเคารพการตั้งค่าเปิด-ปิดของผู้ใช้",
-                      "📝 Text Tool Pro (Issue #13) \u0026 Copy ทั้งกรอบ: ขยายกรอบข้อความได้ 8 ทิศ + ลากมุมขวาล่างขณะพิมพ์, Enter ขึ้นบรรทัดใหม่ (Ctrl+Enter เสร็จ), คัดลอกเฉพาะข้อความในกล่องพิมพ์ และคลิก Focus กรอบ Text/Callout/รูปทรง กด Ctrl+C → Ctrl+V หรือ Ctrl+D ทำสำเนาทั้งกรอบได้ทันที"
+                      "🚀 แก้ปัญหาเปิดเครื่องใหม่แล้ว SnapJor ไม่รันอัตโนมัติ (Auto-Start Migration): ลงทะเบียนสิทธิ์เปิดพร้อม Windows ใหม่ในชื่อ SnapJor ให้อัตโนมัติสำหรับเครื่องที่ย้าย/อัปเกรดมาจาก SnapFlow หรือ SnagitStudio และเคารพการตั้งค่าเปิด-ปิดของผู้ใช้"
                   ],
     "versions":  [
+                     {
+                         "version":  "2.3.1",
+                         "releaseDate":  "2026-12-21",
+                         "changelog":  "⌨️ แก้ปัญหาตั้งคีย์ลัด PrintScreen / Fn + PrtSc บนคีย์บอร์ด mechanical (Issue #17): รองรับการบันทึกปุ่ม PrintScreen ผ่าน keyup, ระงับ Global Shortcut ชั่วคราวระหว่างเปิดหน้าตั้งค่าคีย์ลัด, แจ้งเตือนหาก Windows ดึงปุ่มไปใช้ก่อน และเพิ่มคำแนะนำการปิด Print Screen ใน Windows Settings",
+                         "downloadUrl":  "https://raw.githubusercontent.com/wiraphong-work/SnapJor/main/releases/v2.3.1.zip",
+                         "sha256":  "befec065e23688a85b2e42c27e6c8a00a5528103d8bce553d11a60065ed92d83"
+                     },
                      {
                          "version":  "2.3.0",
                          "releaseDate":  "2026-12-19",
@@ -188,5 +195,5 @@
                          "sha256":  "3abb0242598d5719848837d4fa48f045412a74e85e8e8f215c0dbd5940bb0eb8"
                      }
                  ],
-    "sha256":  "1893e5f99fd1a5bd991f1af7fef107a59c97b0a3b12e2782eb1f12071a5503a9"
+    "sha256":  "befec065e23688a85b2e42c27e6c8a00a5528103d8bce553d11a60065ed92d83"
 }

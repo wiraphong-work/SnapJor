@@ -13,6 +13,27 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.3.1',
+      releaseDate: '2026-12-21',
+      sizeMb: 110.6,
+      portableSizeMb: 151.2,
+      downloads: 0,
+      assetName: 'SnapJor-Setup-v2.3.1.exe',
+      portableAssetName: 'SnapJor-v2.3.1-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.1/SnapJor-Setup-v2.3.1.exe`,
+      portableDownloadUrl: `https://github.com/${REPO}/releases/download/v2.3.1/SnapJor-v2.3.1-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.3.1`,
+      sha256: 'befec065e23688a85b2e42c27e6c8a00a5528103d8bce553d11a60065ed92d83',
+      notesTh: [
+        '⌨️ แก้ปัญหาตั้งคีย์ลัด PrintScreen / Fn + PrtSc บนคีย์บอร์ด mechanical (Issue #17): รองรับการบันทึกปุ่ม PrintScreen ผ่าน keyup และระงับ Global Shortcut ชั่วคราวระหว่างเปิดหน้าตั้งค่าคีย์ลัด',
+        '💡 เพิ่มคำแนะนำในหน้าตั้งค่าและแจ้งเตือนเมื่อ Windows ดึงปุ่ม PrintScreen ไปใช้ก่อน (Windows Settings > Accessibility > Keyboard)'
+      ],
+      notesEn: [
+        'Fixed PrintScreen / Fn + PrtSc hotkey recording on compact mechanical keyboards (Issue #17): now captures PrintScreen via keyup and pauses global shortcuts while the Hotkey Settings modal is open.',
+        'Added in-app tip and toast warning when Windows intercepts PrintScreen first (Windows Settings > Accessibility > Keyboard).'
+      ]
+    },
+    {
       version: '2.3.0',
       releaseDate: '2026-12-19',
       sizeMb: 110.6,

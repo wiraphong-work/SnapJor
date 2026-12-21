@@ -1231,6 +1231,11 @@ class SnapJorApp {
         return;
       }
 
+      const setModalOpen = document.getElementById('modal-settings')?.style?.display !== 'none';
+      if (setModalOpen && e.key !== 'Escape') {
+        return;
+      }
+
       const captureKey = this.shortcutsConfig?.capture || this.shortcutsConfig?.captureScreen || 'CommandOrControl+Q';
       const combinerKey = this.shortcutsConfig?.openCombiner || 'CommandOrControl+Shift+M';
 
@@ -1299,7 +1304,13 @@ class SnapJorApp {
         if (mcpModal && mcpModal.style.display !== 'none') { mcpModal.style.display = 'none'; return; }
         if (libModal && libModal.style.display !== 'none') { libModal.style.display = 'none'; return; }
         if (updModal && updModal.style.display !== 'none') { updModal.style.display = 'none'; return; }
-        if (setModal && setModal.style.display !== 'none') { setModal.style.display = 'none'; return; }
+        if (setModal && setModal.style.display !== 'none') {
+          setModal.style.display = 'none';
+          if (window.snapjorAPI && window.snapjorAPI.setShortcutsPaused) {
+            window.snapjorAPI.setShortcutsPaused(false).catch(() => { });
+          }
+          return;
+        }
         if (srcModal && srcModal.style.display !== 'none') { srcModal.style.display = 'none'; return; }
       }
 
@@ -3450,12 +3461,20 @@ class SnapJorApp {
       if (inputToggle) inputToggle.value = this.formatShortcutForDisplay(cfg.toggleWindow);
       if (inputCombiner) inputCombiner.value = this.formatShortcutForDisplay(cfg.openCombiner);
 
+      // Pause global shortcuts while the settings modal is open so pressing PrintScreen or current hotkeys can be recorded cleanly
+      if (window.snapjorAPI && window.snapjorAPI.setShortcutsPaused) {
+        try { await window.snapjorAPI.setShortcutsPaused(true); } catch (_) { }
+      }
+
       if (modal) modal.style.display = 'flex';
     };
 
     const closeSettings = () => {
       if (modal) modal.style.display = 'none';
       [inputCapture, inputToggle, inputCombiner].forEach(inp => inp && inp.classList.remove('recording'));
+      if (window.snapjorAPI && window.snapjorAPI.setShortcutsPaused) {
+        window.snapjorAPI.setShortcutsPaused(false).catch(() => { });
+      }
     };
 
     if (btnOpen) btnOpen.onclick = openSettings;
@@ -3470,7 +3489,42 @@ class SnapJorApp {
       };
     }
 
-    // Key recording for each input
+    // Key recording for each input (supports PrintScreen via both keydown and keyup on Windows / mechanical Fn+PrtSc)
+    const isPrintScreenEvent = (e) =>
+      e.code === 'PrintScreen' || e.key === 'PrintScreen' || e.keyCode === 44;
+
+    const formatRecordedShortcut = (e) => {
+      // Ignore bare modifier / hardware Fn keys
+      if (['Control', 'Shift', 'Alt', 'Meta', 'Fn', 'FnLock'].includes(e.key)) {
+        return null;
+      }
+
+      let parts = [];
+      if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
+      if (e.altKey) parts.push('Alt');
+      if (e.shiftKey) parts.push('Shift');
+
+      let keyName = e.key || '';
+      // Prefer physical key code so recording hotkeys works seamlessly on Thai keyboard layout!
+      if (isPrintScreenEvent(e)) {
+        keyName = 'PrintScreen';
+      } else if (e.code && /^Key[A-Z]$/.test(e.code)) {
+        keyName = e.code.slice(3);
+      } else if (e.code && /^Digit[0-9]$/.test(e.code)) {
+        keyName = e.code.slice(5);
+      } else if (e.code === 'Space' || keyName === ' ') {
+        keyName = 'Space';
+      } else if (keyName.length === 1) {
+        keyName = keyName.toUpperCase();
+      } else if (keyName.startsWith('Arrow')) {
+        keyName = keyName.replace('Arrow', '');
+      }
+
+      if (!keyName || keyName === 'Unidentified') return null;
+      parts.push(keyName);
+      return parts.join(' + ');
+    };
+
     const setupKeyRecorder = (inputEl) => {
       if (!inputEl) return;
 
@@ -3483,34 +3537,23 @@ class SnapJorApp {
         e.preventDefault();
         e.stopPropagation();
 
-        // Ignore bare modifier keys
-        if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) {
-          return;
-        }
+        const formatted = formatRecordedShortcut(e);
+        if (!formatted) return;
 
-        let parts = [];
-        if (e.ctrlKey || e.metaKey) parts.push('Ctrl');
-        if (e.altKey) parts.push('Alt');
-        if (e.shiftKey) parts.push('Shift');
+        inputEl.value = formatted;
+        inputEl.classList.remove('recording');
+      };
 
-        let keyName = e.key;
-        // Prefer physical key code so recording hotkeys works seamlessly on Thai keyboard layout!
-        if (e.code && /^Key[A-Z]$/.test(e.code)) {
-          keyName = e.code.slice(3);
-        } else if (e.code && /^Digit[0-9]$/.test(e.code)) {
-          keyName = e.code.slice(5);
-        } else if (e.code === 'Space' || keyName === ' ') {
-          keyName = 'Space';
-        } else if (e.code === 'PrintScreen') {
-          keyName = 'PrintScreen';
-        } else if (keyName.length === 1) {
-          keyName = keyName.toUpperCase();
-        } else if (keyName.startsWith('Arrow')) {
-          keyName = keyName.replace('Arrow', '');
-        }
+      // Windows often emits PrintScreen (including Fn + PrtSc on mechanical keyboards) only on keyup
+      inputEl.onkeyup = (e) => {
+        if (!isPrintScreenEvent(e)) return;
+        e.preventDefault();
+        e.stopPropagation();
 
-        parts.push(keyName);
-        inputEl.value = parts.join(' + ');
+        const formatted = formatRecordedShortcut(e);
+        if (!formatted) return;
+
+        inputEl.value = formatted;
         inputEl.classList.remove('recording');
       };
 
@@ -3522,6 +3565,22 @@ class SnapJorApp {
     setupKeyRecorder(inputCapture);
     setupKeyRecorder(inputToggle);
     setupKeyRecorder(inputCombiner);
+
+    // Window-level keyup fallback for PrintScreen while any hotkey input is in recording state
+    window.addEventListener('keyup', (e) => {
+      if (!isPrintScreenEvent(e)) return;
+      if (!modal || modal.style.display === 'none') return;
+      const activeRec = [inputCapture, inputToggle, inputCombiner].find(
+        inp => inp && (inp.classList.contains('recording') || document.activeElement === inp)
+      );
+      if (!activeRec) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const formatted = formatRecordedShortcut(e);
+      if (!formatted) return;
+      activeRec.value = formatted;
+      activeRec.classList.remove('recording');
+    }, true);
 
     // Clear buttons
     const bindClear = (btnId, inputEl) => {
@@ -3542,9 +3601,18 @@ class SnapJorApp {
       btn.onclick = () => {
         const target = btn.dataset.target;
         const key = btn.dataset.key;
-        if (target === 'capture' && inputCapture) inputCapture.value = this.formatShortcutForDisplay(key);
-        if (target === 'toggle' && inputToggle) inputToggle.value = this.formatShortcutForDisplay(key);
-        if (target === 'combiner' && inputCombiner) inputCombiner.value = this.formatShortcutForDisplay(key);
+        if (target === 'capture' && inputCapture) {
+          inputCapture.value = this.formatShortcutForDisplay(key);
+          inputCapture.classList.remove('recording');
+        }
+        if (target === 'toggle' && inputToggle) {
+          inputToggle.value = this.formatShortcutForDisplay(key);
+          inputToggle.classList.remove('recording');
+        }
+        if (target === 'combiner' && inputCombiner) {
+          inputCombiner.value = this.formatShortcutForDisplay(key);
+          inputCombiner.classList.remove('recording');
+        }
       };
     });
 
@@ -3583,7 +3651,15 @@ class SnapJorApp {
             this.shortcutsConfig = res.config;
             this.updateShortcutsTitlebarBadge();
             const disp = this.formatShortcutForDisplay(captureVal);
-            this.showToast(`✅ บันทึกคีย์ลัดแคปภาพ [${disp}] เรียบร้อยแล้ว!`);
+            if (res.registered && res.registered.capture === false) {
+              if (captureVal.toLowerCase().includes('printscreen')) {
+                this.showToast('⚠️ บันทึกแล้ว แต่ Windows ดึงปุ่ม PrintScreen ไปก่อน — ปิด "Use the Print screen key to open screen capture" ใน Windows Settings > Accessibility > Keyboard');
+              } else {
+                this.showToast(`⚠️ บันทึก [${disp}] แล้ว แต่ไม่สามารถลงทะเบียนคีย์ลัดได้ (อาจซ้ำกับโปรแกรมอื่นหรือระบบ)`);
+              }
+            } else {
+              this.showToast(`✅ บันทึกคีย์ลัดแคปภาพ [${disp}] เรียบร้อยแล้ว!`);
+            }
             closeSettings();
           } else {
             this.showToast('⚠️ ไม่สามารถลงทะเบียนคีย์ลัดบางตัวได้ (อาจซ้ำกับระบบ)');

@@ -3456,6 +3456,25 @@ body {
   color: var(--text-main);
 }
 
+.settings-tip-box.settings-tip-warning {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.28);
+  color: #d97706;
+}
+
+.settings-tip-box svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.settings-tip-box code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(128, 128, 128, 0.14);
+}
+
 .settings-footer {
   padding: 14px 24px;
   display: flex;

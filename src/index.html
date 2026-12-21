@@ -1126,10 +1126,10 @@
           </div>
           <div class="hotkey-presets">
             <span class="preset-label">ตัวเลือกยอดนิยม:</span>
-            <button class="btn-pill-preset" data-target="capture" data-key="PrintScreen">PrintScreen</button>
-            <button class="btn-pill-preset" data-target="capture" data-key="Ctrl+Q">Ctrl + Q</button>
-            <button class="btn-pill-preset" data-target="capture" data-key="Ctrl+Shift+C">Ctrl + Shift + C</button>
-            <button class="btn-pill-preset" data-target="capture" data-key="Alt+A">Alt + A</button>
+            <button type="button" class="btn-pill-preset" data-target="capture" data-key="PrintScreen" title="ตั้งเป็นปุ่ม PrintScreen (รองรับ Fn + PrtSc บนคีย์บอร์ด mechanical)">PrintScreen</button>
+            <button type="button" class="btn-pill-preset" data-target="capture" data-key="Ctrl+Q">Ctrl + Q</button>
+            <button type="button" class="btn-pill-preset" data-target="capture" data-key="Ctrl+Shift+C">Ctrl + Shift + C</button>
+            <button type="button" class="btn-pill-preset" data-target="capture" data-key="Alt+A">Alt + A</button>
           </div>
         </div>
 
@@ -1148,9 +1148,9 @@
           </div>
           <div class="hotkey-presets">
             <span class="preset-label">ตัวเลือกยอดนิยม:</span>
-            <button class="btn-pill-preset" data-target="toggle" data-key="Ctrl+Shift+S">Ctrl + Shift + S</button>
-            <button class="btn-pill-preset" data-target="toggle" data-key="Alt+S">Alt + S</button>
-            <button class="btn-pill-preset" data-target="toggle" data-key="Ctrl+Shift+Z">Ctrl + Shift + Z</button>
+            <button type="button" class="btn-pill-preset" data-target="toggle" data-key="Ctrl+Shift+S">Ctrl + Shift + S</button>
+            <button type="button" class="btn-pill-preset" data-target="toggle" data-key="Alt+S">Alt + S</button>
+            <button type="button" class="btn-pill-preset" data-target="toggle" data-key="Ctrl+Shift+Z">Ctrl + Shift + Z</button>
           </div>
         </div>
 
@@ -1169,8 +1169,8 @@
           </div>
           <div class="hotkey-presets">
             <span class="preset-label">ตัวเลือกยอดนิยม:</span>
-            <button class="btn-pill-preset" data-target="combiner" data-key="Ctrl+Shift+M">Ctrl + Shift + M</button>
-            <button class="btn-pill-preset" data-target="combiner" data-key="Alt+C">Alt + C</button>
+            <button type="button" class="btn-pill-preset" data-target="combiner" data-key="Ctrl+Shift+M">Ctrl + Shift + M</button>
+            <button type="button" class="btn-pill-preset" data-target="combiner" data-key="Alt+C">Alt + C</button>
           </div>
         </div>
 
@@ -1182,6 +1182,17 @@
           </svg>
           <div class="tip-content" data-i18n-html="modal.hkTip">
             <strong>วิธีตั้งค่า:</strong> คลิกที่ช่องข้อความ แล้วกดคีย์ลัดที่ต้องการบนแป้นพิมพ์ได้ทันที (รองรับคีย์บอร์ดทั้งภาษาไทยและอังกฤษ)
+          </div>
+        </div>
+
+        <div class="settings-tip-box settings-tip-warning" id="settings-prtsc-tip">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <div class="tip-content" data-i18n-html="modal.hkPrtScTip">
+            <strong>ใช้ปุ่ม PrintScreen / Fn + PrtSc:</strong> ปุ่ม <code>Fn</code> ทำงานระดับฮาร์ดแวร์ของคีย์บอร์ด ให้กดเลือก <code>PrintScreen</code> จากตัวเลือกด้านบนได้เลย และหากกดใช้งานไม่ติด ให้ปิด <em>"Use the Print screen key to open screen capture"</em> ใน <strong>Windows Settings &gt; Accessibility &gt; Keyboard</strong> เพื่อไม่ให้ Windows ดึงปุ่มไปใช้ก่อน
           </div>
         </div>
       </div>

@@ -483,3 +483,40 @@ test('10. Phone Sync: QR SVG generator, LAN HTTP /upload endpoint (auth + PNG), 
   assert.ok(preloadJs.includes('onPhoneSyncImage') && preloadJs.includes('togglePhoneSync'),
     'preload.js must expose Phone Sync APIs');
 });
+
+// ===========================================================================
+// 11. ISSUE #17: PRINTSCREEN / FN+PRTSC KEY RECORDER & WINDOWS HINT REGRESSION
+// ===========================================================================
+test('11. Issue #17: setupKeyRecorder accepts PrintScreen on keyup, exposes preset, pauses global shortcuts, and shows Windows hint', () => {
+  const appJs = readText('src/app.js');
+  const html = readText('src/index.html');
+  const i18nJs = readText('src/i18n.js');
+  const mainJs = readText('main.js');
+  const preloadJs = readText('preload.js');
+
+  // 1) Key recorder handles PrintScreen on both keydown and keyup (Windows / mechanical Fn+PrtSc)
+  assert.ok(appJs.includes('inputEl.onkeyup = (e) =>') && appJs.includes('isPrintScreenEvent(e)'),
+    'setupKeyRecorder must handle PrintScreen on keyup');
+  assert.ok(appJs.includes("e.keyCode === 44") && appJs.includes("e.key === 'PrintScreen'"),
+    'isPrintScreenEvent must detect PrintScreen by code, key, or keyCode 44');
+
+  // 2) Global shortcut pause/resume while settings modal is open
+  assert.ok(mainJs.includes("ipcMain.handle('set-shortcuts-paused'"),
+    'main.js must expose set-shortcuts-paused IPC handler');
+  assert.ok(preloadJs.includes("setShortcutsPaused: (paused) => ipcRenderer.invoke('set-shortcuts-paused', paused)"),
+    'preload.js must expose setShortcutsPaused');
+  assert.ok(appJs.includes('setShortcutsPaused(true)') && appJs.includes('setShortcutsPaused(false)'),
+    'app.js must pause global shortcuts on openSettings and resume on closeSettings');
+
+  // 3) PrintScreen preset button + Windows Settings hint (TH & EN)
+  assert.ok(html.includes('data-target="capture" data-key="PrintScreen"'),
+    'index.html must include a PrintScreen preset button for Screen Capture');
+  assert.ok(html.includes('data-i18n-html="modal.hkPrtScTip"') && html.includes('Use the Print screen key to open screen capture'),
+    'index.html must show the Windows PrintScreen settings hint');
+  assert.ok(i18nJs.includes("'modal.hkPrtScTip'"),
+    'i18n.js must include modal.hkPrtScTip translations');
+
+  // 4) Registration failure warning when Windows intercepts PrintScreen
+  assert.ok(appJs.includes('res.registered && res.registered.capture === false'),
+    'app.js must warn the user when PrintScreen registration fails due to Windows interception');
+});

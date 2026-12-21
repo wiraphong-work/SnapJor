@@ -78,6 +78,7 @@ contextBridge.exposeInMainWorld('snapjorAPI', {
   getShortcutsConfig: () => ipcRenderer.invoke('get-shortcuts-config'),
   setShortcutsConfig: (config) => ipcRenderer.invoke('set-shortcuts-config', config),
   resetShortcutsConfig: () => ipcRenderer.invoke('reset-shortcuts-config'),
+  setShortcutsPaused: (paused) => ipcRenderer.invoke('set-shortcuts-paused', paused),
 
   // Persistent Captures History Library
   getCapturesHistory: () => ipcRenderer.invoke('get-captures-history'),
