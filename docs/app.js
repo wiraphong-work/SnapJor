@@ -23,10 +23,10 @@
       downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.2/SnapJor-Setup-v2.3.2.exe`,
       portableDownloadUrl: `https://github.com/${REPO}/releases/download/v2.3.2/SnapJor-v2.3.2-win64.zip`,
       releaseUrl: `https://github.com/${REPO}/releases/tag/v2.3.2`,
-      sha256: '5b7c31d38b76ee0589e23db5e3dad4b2398a757acbe581c09d645e0995a3ab16',
+      sha256: '9c7662f789468aec10756b3e26831b99524c6b3e63dd85fbd2b4301b765383fe',
       notesTh: [
         '🧩 แก้แคปหน้าจอยาวแล้วภาพต่อซ้ำ/ทับซ้อนบนเว็บที่มี Sidebar (Issue #18)',
-        '🇹🇭 ชื่อหน้าต่างภาษาไทยในแถบตอนแคปแสดงถูกต้อง ไม่เป็นอักษรประหลาด (Issue #20)',
+        '💬 ชื่อหน้าต่างภาษาไทยในแถบตอนแคปแสดงถูกต้อง ไม่เป็นอักษรประหลาด (Issue #20)',
         '📋 หน้าอัปเดตแสดงเฉพาะรายการของเวอร์ชันล่าสุด ไม่ปนกับเวอร์ชันเก่า (Issue #19)'
       ],
       notesEn: [
