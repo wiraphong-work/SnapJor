@@ -1542,8 +1542,13 @@
               await finishLiveStitch();
               return;
             }
-          } else if (rawDiff > 0.45 && (now - lastAcceptedTime > 520)) {
-            // Page IS actively scrolling (e.g. across a tall solid-color/blank section), keep stitcher synced!
+          } else if (rawDiff > 0.45 && (now - lastAcceptedTime > 520) && (
+            stitcher.isActiveAreaBlank(workCanvas) ||
+            (res.status === 'too_fast' && now - lastAcceptedTime > 1500)
+          )) {
+            // Page IS actively scrolling across a tall solid-color/blank section, keep stitcher synced!
+            // On detailed content a guessed step duplicates the page (Issue #18), so only guess there
+            // when matching has failed for 1.5s and the capture would otherwise stop growing.
             const adv = stitcher.advanceAcrossBlankSection(workCanvas);
             lastAcceptedTime = now;
             if (adv) {

@@ -454,7 +454,10 @@ function ensureWinScrollHelper() {
       return;
     }
 
+    // stdout encoding must be set before the first write: PowerShell keeps its first writer,
+    // so setting it later leaves Thai window titles in the system codepage (Issue #20)
     const psScript = `
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
 $code = @"
 using System;
 using System.Text;
@@ -673,7 +676,6 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
     } elseif ($cmd -eq 'KEY_DOWN') {
       [WinScroll]::TapKey([WinScroll]::VK_DOWN, [int]$parts[1])
     } elseif ($cmd -eq 'WINDOWS') {
-      [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
       $json = [WinScroll]::ListVisibleRegions([int]$parts[1])
       Write-Output ("DATA " + $json)
     } elseif ($cmd -eq 'QUIT') {
@@ -694,8 +696,10 @@ while (($line = [Console]::In.ReadLine()) -ne $null) {
 
       let buf = '';
       let pendingData = null;
+      // Decodes multi-byte characters that are split across chunks
+      scrollHelperProc.stdout.setEncoding('utf8');
       scrollHelperProc.stdout.on('data', (chunk) => {
-        buf += chunk.toString('utf8');
+        buf += chunk;
         const lines = buf.split(/\r?\n/);
         buf = lines.pop();
         for (const l of lines) {

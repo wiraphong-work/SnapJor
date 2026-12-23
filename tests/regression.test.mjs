@@ -520,3 +520,113 @@ test('11. Issue #17: setupKeyRecorder accepts PrintScreen on keyup, exposes pres
   assert.ok(appJs.includes('res.registered && res.registered.capture === false'),
     'app.js must warn the user when PrintScreen registration fails due to Windows interception');
 });
+
+// ===========================================================================
+// 12. ISSUE #18: VERTICAL AUTO-SCROLL NEXT TO A FIXED SIDEBAR
+// ===========================================================================
+// Minimal grayscale canvas: enough of drawImage/getImageData to run the real stitcher.
+function createPixelCanvas(width = 1, height = 1) {
+  const c = { _w: width, _h: height, px: new Uint8Array(width * height) };
+  const resize = () => { c.px = new Uint8Array(c._w * c._h); };
+  Object.defineProperty(c, 'width', { get: () => c._w, set: (v) => { c._w = v; resize(); } });
+  Object.defineProperty(c, 'height', { get: () => c._h, set: (v) => { c._h = v; resize(); } });
+  const ctx = {
+    globalAlpha: 1,
+    save() {},
+    restore() { ctx.globalAlpha = 1; },
+    clearRect() {},
+    drawImage(src, ...a) {
+      const [sx, sy, sw, sh, dx, dy, dw, dh] = a.length === 8 ? a : [0, 0, src.width, src.height, a[0], a[1], src.width, src.height];
+      for (let y = 0; y < dh; y++) {
+        for (let x = 0; x < dw; x++) {
+          const X = dx + x;
+          const Y = dy + y;
+          if (X < 0 || Y < 0 || X >= c._w || Y >= c._h) continue;
+          const v = src.px[(sy + Math.floor(y * sh / dh)) * src.width + sx + Math.floor(x * sw / dw)];
+          const i = Y * c._w + X;
+          c.px[i] = Math.round(v * ctx.globalAlpha + c.px[i] * (1 - ctx.globalAlpha));
+        }
+      }
+    },
+    getImageData(x, y, w, h) {
+      const data = new Uint8ClampedArray(w * h * 4);
+      for (let i = 0; i < w * h; i++) data[i * 4] = data[i * 4 + 1] = data[i * 4 + 2] = c.px[i];
+      return { data };
+    }
+  };
+  c.getContext = () => ctx;
+  c.toDataURL = () => 'data:image/png;base64,PIXELS';
+  return c;
+}
+
+test('12. Issue #18: vertical auto-scroll beside a fixed sidebar neither repeats the page nor the sidebar', () => {
+  const sandbox = { document: { createElement: () => createPixelCanvas() }, window: {} };
+  vm.createContext(sandbox);
+  vm.runInContext(readText('src/stitcher.js'), sandbox);
+
+  const W = 320, H = 300, HEAD = 30, SIDE = 90, PAGE = 900;
+  // Page of near-identical bordered rows; only a short label differs from row to row
+  const page = (x, y) => {
+    const row = Math.floor(y / 40);
+    const r = y % 40;
+    if (r === 0 || r === 30) return 190;
+    if (r >= 10 && r < 20 && x >= 20 && x < 70) return ((row * 37 + Math.floor(x / 5) * 13 + Math.floor(r / 3) * 7) % 11) < 5 ? 40 : 255;
+    return 255;
+  };
+  const sidebar = (x, y) => (y < 150 && y % 24 < 10 && x > 10 && x < 70 ? 60 : 235);
+  const frameAt = (scroll) => {
+    const c = createPixelCanvas(W, H);
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        c.px[y * W + x] = y < HEAD ? 100 : x < SIDE ? sidebar(x, y - HEAD) : page(x - SIDE, y - HEAD + scroll);
+      }
+    }
+    return c;
+  };
+
+  const max = PAGE - (H - HEAD);
+  const st = new sandbox.window.SnapJorStitcher(W, H, 'vertical');
+  st.initFirstFrame(frameAt(0));
+  const steps = [23, 37, 61, 18, 47, 29];
+  for (let pos = 0, i = 0; pos < max; i++) {
+    pos = Math.min(max, pos + steps[i % steps.length]);
+    st.addPanoramicFrame(frameAt(pos), pos === max);
+    assert.equal(st.camY, pos, `stitch position must follow the real scroll position (${pos})`);
+  }
+  assert.equal(st.isActiveAreaBlank(frameAt(max)), false, 'Detailed content must never be treated as a blank spacer');
+  st.finalize();
+
+  const out = st.panoCanvas;
+  assert.equal(out.height, HEAD + PAGE, 'Stitched height must equal the page height');
+  let wrongPage = 0;
+  let sidebarRepeats = 0;
+  for (let y = HEAD; y < out.height; y++) {
+    for (let x = SIDE; x < W; x++) if (out.px[y * W + x] !== page(x - SIDE, y - HEAD)) wrongPage++;
+    if (y >= H) for (let x = 0; x < SIDE - 2; x++) if (out.px[y * W + x] !== 235) sidebarRepeats++;
+  }
+  assert.equal(wrongPage, 0, 'Every page pixel must match the source page');
+  assert.equal(sidebarRepeats, 0, 'Sidebar items must appear only once');
+  assert.ok(readText('src/snipper.html').includes('stitcher.isActiveAreaBlank(workCanvas)'),
+    'snipper.html must check for a blank area before guessing a scroll step');
+});
+
+// ===========================================================================
+// 13. ISSUE #19: UPDATER CHANGELOG ONLY LISTS THE LATEST VERSION
+// ===========================================================================
+test('13. Issue #19: version.json changelog matches its own version entry, and publishing keeps it that way', () => {
+  const v = JSON.parse(readText('version.json').replace(/^\uFEFF/, ''));
+  const own = v.versions.find((e) => e.version === v.version);
+  assert.deepEqual(v.changelog, [].concat(own.changelog), 'Top-level changelog must not include notes from older versions');
+  assert.ok(!readText('scripts/publish-update.ps1', ROOT_DIR).includes('@($Note) + $existing'),
+    'publish-update.ps1 must not append older notes to the new changelog');
+});
+
+// ===========================================================================
+// 14. ISSUE #20: THAI WINDOW TITLES IN THE CAPTURE HUD
+// ===========================================================================
+test('14. Issue #20: WinScroll helper switches stdout to UTF-8 before its first write', () => {
+  const mainJs = readText('main.js');
+  const enc = mainJs.indexOf('[Console]::OutputEncoding =');
+  assert.ok(enc > 0 && enc < mainJs.indexOf('Write-Output "READY"'), 'UTF-8 must be set before READY is written');
+  assert.ok(mainJs.includes("scrollHelperProc.stdout.setEncoding('utf8')"), 'Helper stdout must decode split multi-byte characters');
+});

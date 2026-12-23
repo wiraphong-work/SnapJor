@@ -13,6 +13,29 @@
   // Offline / rate-limit fallback snapshot (auto-overridden by live GitHub Releases + version.json)
   const FALLBACK_RELEASES = [
     {
+      version: '2.3.2',
+      releaseDate: '2026-12-23',
+      sizeMb: 110.6,
+      portableSizeMb: 151.2,
+      downloads: 0,
+      assetName: 'SnapJor-Setup-v2.3.2.exe',
+      portableAssetName: 'SnapJor-v2.3.2-win64.zip',
+      downloadUrl: `https://github.com/${REPO}/releases/download/v2.3.2/SnapJor-Setup-v2.3.2.exe`,
+      portableDownloadUrl: `https://github.com/${REPO}/releases/download/v2.3.2/SnapJor-v2.3.2-win64.zip`,
+      releaseUrl: `https://github.com/${REPO}/releases/tag/v2.3.2`,
+      sha256: '5b7c31d38b76ee0589e23db5e3dad4b2398a757acbe581c09d645e0995a3ab16',
+      notesTh: [
+        '🧩 แก้แคปหน้าจอยาวแล้วภาพต่อซ้ำ/ทับซ้อนบนเว็บที่มี Sidebar (Issue #18)',
+        '🇹🇭 ชื่อหน้าต่างภาษาไทยในแถบตอนแคปแสดงถูกต้อง ไม่เป็นอักษรประหลาด (Issue #20)',
+        '📋 หน้าอัปเดตแสดงเฉพาะรายการของเวอร์ชันล่าสุด ไม่ปนกับเวอร์ชันเก่า (Issue #19)'
+      ],
+      notesEn: [
+        'Fixed repeated and overlapping content in vertical scrolling capture on pages with a fixed sidebar (Issue #18).',
+        'Thai window titles now display correctly in the capture HUD (Issue #20).',
+        'The updater now lists only the changes in the latest version (Issue #19).'
+      ]
+    },
+    {
       version: '2.3.1',
       releaseDate: '2026-12-21',
       sizeMb: 110.6,

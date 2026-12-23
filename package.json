@@ -1,6 +1,6 @@
 {
     "name":  "snapjor",
-    "version":  "2.3.1",
+    "version":  "2.3.2",
     "description":  "SnapJor - Screen Capture, Scrolling Stitcher, Video Recorder \u0026 Annotator Desktop App",
     "main":  "main.js",
     "scripts":  {

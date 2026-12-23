@@ -33,6 +33,10 @@ class SnapJorStitcher {
     this.rightFixed = 0;
     this.marginsLocked = false;
 
+    // Columns that have changed at least once while scrolling vertically. The untouched
+    // columns at either side are fixed sidebars or blank gutters (Issue #18).
+    this.changedCols = new Uint8Array(this.width);
+
     // Frame tracking
     this.frameCount = 0;
     this.prevFeatures = null;
@@ -122,6 +126,7 @@ class SnapJorStitcher {
     this.firstCanvas = cloned;
     this.lastCanvas = cloned;
     this.prevFeatures = this.extractFeatures(cloned);
+    this.firstEdge = this.prevFeatures.edge;
     this.frameCount = 1;
 
     // Unified real-time Panoramic canvas accumulator for all modes ('vertical', 'horizontal', 'panoramic')
@@ -235,16 +240,107 @@ class SnapJorStitcher {
   }
 
   /**
+   * Record which columns changed between two frames, then return the active span [x0, x1).
+   * Columns outside it have never changed, so they do not scroll with the page.
+   */
+  updateActiveColumns(prevF, currF) {
+    const W = this.width;
+    const yEnd = this.height - this.bottomFixed;
+    const counts = new Uint16Array(W);
+    for (let y = this.topFixed; y < yEnd; y += 2) {
+      const off = y * W;
+      for (let x = 0; x < W; x++) {
+        if (Math.abs(prevF.gray[off + x] - currF.gray[off + x]) > 8) counts[x]++;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      if (counts[x] >= 3) this.changedCols[x] = 1;
+    }
+    return this.getActiveColumns();
+  }
+
+  getActiveColumns() {
+    const W = this.width;
+    let x0 = 0;
+    let x1 = W;
+    while (x0 < W && !this.changedCols[x0]) x0++;
+    while (x1 > x0 && !this.changedCols[x1 - 1]) x1--;
+    // Too little evidence to tell a sidebar from the page: treat everything as active
+    if (x1 - x0 < Math.max(40, W * 0.12)) return { x0: 0, x1: W };
+    return { x0: Math.max(0, x0 - 2), x1: Math.min(W, x1 + 2) };
+  }
+
+  /**
+   * True when the scrolling area has almost no horizontal detail to match on,
+   * e.g. a tall solid-color spacer.
+   */
+  isActiveAreaBlank(frameSource) {
+    if (this.mode !== 'vertical') return true;
+    const { gray } = this.extractFeatures(frameSource);
+    const W = this.width;
+    const { x0, x1 } = this.getActiveColumns();
+    const xEnd = Math.max(x0 + 20, x1 - Math.min(28, Math.floor((x1 - x0) * 0.06)));
+    const yStart = Math.max(this.topFixed, 8) + 1;
+    const yEnd = this.height - Math.max(this.bottomFixed, 8) - 1;
+    let detailedRows = 0;
+    for (let y = yStart; y < yEnd; y++) {
+      const off = y * W;
+      let hits = 0;
+      for (let x = x0; x < xEnd && hits < 3; x += 2) {
+        if (Math.abs(gray[off + x + W] - gray[off + x - W]) > 16) hits++;
+      }
+      if (hits >= 3) detailedRows++;
+    }
+    return detailedRows < Math.max(4, (yEnd - yStart) * 0.03);
+  }
+
+  /**
+   * Fixed sidebars are composited with every frame, so they repeat down the canvas.
+   * Repaint them once from the first frame and extend their background below.
+   * Draws in full-size composite coordinates.
+   */
+  paintFixedSides(ctx) {
+    if (this.mode !== 'vertical' || !this.panoCanvas || this.panoCanvas.height <= this.height) return;
+    const W = this.width;
+    const { x0, x1 } = this.getActiveColumns();
+    const top = this.topFixed;
+    const bodyEnd = this.height - this.bottomFixed;
+    const fillEnd = this.panoCanvas.height - this.bottomFixed;
+    if (bodyEnd - top < 16) return;
+
+    for (const [sx, sw] of [[0, x0], [x1, W - x1]]) {
+      if (sw < 1) continue;
+      // Plainest row in the lower half of the sidebar = its background
+      let fillRow = bodyEnd - 2;
+      let least = Infinity;
+      for (let y = bodyEnd - 2; y > top + (bodyEnd - top) / 2; y--) {
+        let e = 0;
+        for (let x = sx; x < sx + sw; x++) e += this.firstEdge[y * W + x];
+        if (e < least) {
+          least = e;
+          fillRow = y;
+        }
+      }
+      ctx.drawImage(this.firstCanvas, sx, 0, sw, bodyEnd, sx, 0, sw, bodyEnd);
+      ctx.drawImage(this.firstCanvas, sx, fillRow, sw, 1, sx, bodyEnd, sw, fillEnd - bodyEnd);
+    }
+  }
+
+  /**
    * Estimate vertical scroll shift dy > 0 (content moved UP on screen by dy pixels)
    * Meaning currF[y] == prevF[y + dy]
    */
-  findVerticalShift(prevF, currF, yStart, yEnd, allowNegative = false) {
+  findVerticalShift(prevF, currF, yStart, yEnd, allowNegative = false, cols = null) {
     const W = this.width;
     const activeH = yEnd - yStart;
     if (activeH < 40) return { dy: 0, score: 999 };
 
-    const xStart = Math.min(14, Math.floor(W * 0.03));
-    const xEnd = Math.max(xStart + 20, W - Math.min(28, Math.floor(W * 0.06)));
+    // With `cols`, match only the columns that scroll
+    const colX0 = cols ? cols.x0 : 0;
+    const colX1 = cols ? cols.x1 : W;
+    const colW = colX1 - colX0;
+    const xStart = colX0 + Math.min(14, Math.floor(colW * 0.03));
+    const xEnd = Math.max(xStart + 20, colX1 - Math.min(28, Math.floor(colW * 0.06)));
 
     const minDy = allowNegative ? -Math.floor(activeH * 0.80) : 4;
     const maxDy = Math.floor(activeH * 0.85);
@@ -282,29 +378,44 @@ class SnapJorStitcher {
       return totalWeight > 0 ? totalErr / totalWeight : 999;
     };
 
-    // Stage 1: Coarse scan (step 3px)
+    // Stage 1: Coarse scan. A 3px step can miss the true shift on text and thin lines, where
+    // 1px off already scores badly, so vertical mode tests every shift on sparser samples.
+    const coarseStep = cols ? 1 : 3;
+    const coarseStepX = cols ? Math.max(6, Math.floor(colW / 200)) : 6;
     const candidates = [];
-    for (let dy = minDy; dy <= maxDy; dy += 3) {
+    for (let dy = minDy; dy <= maxDy; dy += coarseStep) {
       if (Math.abs(dy) < 4) continue;
-      const s = evalShift(dy, 6, 36);
+      const s = evalShift(dy, coarseStepX, 36);
       candidates.push({ dy, s });
     }
     candidates.sort((a, b) => a.s - b.s);
 
-    // Stage 2: Fine 1px scan around top 4 candidates
+    // Stage 2: Fine 1px scan around the top candidates
     let bestDy = 0;
     let bestScore = 999;
     const tested = new Set();
-    const topK = candidates.slice(0, 4);
+    const topK = candidates.slice(0, cols ? 8 : 4);
+    const fine = [];
 
     for (const c of topK) {
       for (let dy = c.dy - 3; dy <= c.dy + 3; dy++) {
         if (dy < minDy || dy > maxDy || Math.abs(dy) < 4 || tested.has(dy)) continue;
         tested.add(dy);
         const s = evalShift(dy, 2, 72);
+        fine.push({ dy, s });
         if (s < bestScore) {
           bestScore = s;
           bestDy = dy;
+        }
+      }
+    }
+
+    // Repeating rows can match equally well several rows apart: take the shortest scroll
+    if (cols) {
+      for (const f of fine) {
+        if (f.dy < bestDy - 6 && f.s <= bestScore + 0.05) {
+          bestDy = f.dy;
+          bestScore = f.s;
         }
       }
     }
@@ -742,7 +853,8 @@ class SnapJorStitcher {
       if (hasMotion) {
         const y0 = Math.max(this.topFixed, 8);
         const y1 = Math.max(y0 + 40, this.height - Math.max(this.bottomFixed, 8));
-        const vRes = this.findVerticalShift(this.prevFeatures, currF, y0, y1, false);
+        const cols = this.updateActiveColumns(this.prevFeatures, currF);
+        const vRes = this.findVerticalShift(this.prevFeatures, currF, y0, y1, false, cols);
         dx = 0;
         dy = vRes.dy;
         score = vRes.score;
@@ -852,20 +964,22 @@ class SnapJorStitcher {
     const srcW = Math.max(16, this.width - cutLeft - cutRight);
     const srcH = Math.max(16, this.height - cutTop - cutBottom);
 
-    // Subtle 4px vertical/horizontal feather blend at top/left seam to eliminate sub-pixel shimmer
-    if (dy > 0 && srcY >= 4) {
+    // Subtle 4px feather blend at the top seam to eliminate sub-pixel shimmer. It uses the first
+    // rows below the sticky header, so the header itself never bleeds into the page.
+    const feather = dy > 0 && srcY >= 4 ? 4 : 0;
+    if (feather) {
       this.panoCtx.save();
       this.panoCtx.globalAlpha = 0.5;
       this.panoCtx.drawImage(
         currCanvas,
         srcX,
-        srcY - 4,
+        srcY,
         srcW,
-        4,
+        feather,
         Math.round(this.originX + nextCamX + srcX),
-        Math.round(this.originY + nextCamY + srcY - 4),
+        Math.round(this.originY + nextCamY + srcY),
         srcW,
-        4
+        feather
       );
       this.panoCtx.restore();
     }
@@ -873,13 +987,13 @@ class SnapJorStitcher {
     this.panoCtx.drawImage(
       currCanvas,
       srcX,
-      srcY,
+      srcY + feather,
       srcW,
-      srcH,
+      srcH - feather,
       Math.round(this.originX + nextCamX + srcX),
-      Math.round(this.originY + nextCamY + srcY),
+      Math.round(this.originY + nextCamY + srcY + feather),
       srcW,
-      srcH
+      srcH - feather
     );
 
     // Place sticky bottom/top/right outer boundaries ONLY at the true outer edges of panoCanvas
@@ -1040,6 +1154,11 @@ class SnapJorStitcher {
     pCtx.fillStyle = '#F1F5F9';
     pCtx.fillRect(0, 0, tw, th);
     pCtx.drawImage(srcCanvas, dx, dy, dw, dh);
+    pCtx.save();
+    pCtx.translate(dx, dy);
+    pCtx.scale(dw / srcCanvas.width, dh / srcCanvas.height);
+    this.paintFixedSides(pCtx);
+    pCtx.restore();
 
     // Highlight current active viewport frame in preview
     pCtx.strokeStyle = '#F59E0B';
@@ -1071,6 +1190,7 @@ class SnapJorStitcher {
     }
     const out = this.buildCompositeCanvas();
     if (!out) return null;
+    if (this.panoCtx) this.paintFixedSides(this.panoCtx);
     return out.toDataURL('image/png');
   }
 }
